@@ -884,6 +884,7 @@
                 <option value="亥(いのしし)">亥（いのしし）</option>
             </select>
         </div>
+        <button id="onlyCheckedBtn" onclick="toggleOnlyChecked()" style="width:100%; margin-bottom:8px; padding:10px; border:1px solid #b7e0c0; border-radius:10px; background:#eefaf0; color:var(--accent-green); font-weight:bold; font-size:13px; cursor:pointer;">☑ チェックした人だけ表示（0）</button>
         <button id="resetFiltersBtn" onclick="resetFilters()" style="width:100%; margin-bottom:8px; padding:10px; border:1px solid #d8c0cc; border-radius:10px; background:#fbf1f5; color:#b8567f; font-weight:bold; font-size:13px; cursor:pointer;">🔄 絞り込みを一斉解除</button>
         <div class="sort-bar">
             <button class="sort-btn active" id="sortBtnDefault"  onclick="setSort('default')">📋入力順</button>
@@ -2066,6 +2067,7 @@
             currentNumFilter = 'all';
             currentGogyoFilter = 'all';
             currentZodiacFilter = 'all';
+            onlyChecked = false;
             const setV=(id,v)=>{ const e=document.getElementById(id); if(e) e.value=v; };
             setV('nameSearch','');
             setV('categoryFilter','all');
@@ -2291,14 +2293,34 @@
             const it = h[idx]; if(!it) return;
             const key = it.name+'|'+it.date;
             if(imgSelect.has(key)) imgSelect.delete(key); else imgSelect.add(key);
+            if(onlyChecked){ loadHistory(); return; }
             updateGroupBtn();
         }
         function updateGroupBtn(){
             const b=document.getElementById('groupImgBtn'); if(b) b.textContent = `🎴 選んだ人をまとめて画像化（${imgSelect.size}）`;
             const c=document.getElementById('clearSelBtn'); if(c) c.textContent = `✖ 選択をクリア（${imgSelect.size}）`;
             updateSelectAllBtn();
+            updateOnlyCheckedBtn();
         }
-        function clearImgSelect(){ playSound('clear'); imgSelect.clear(); loadHistory(); }
+        function clearImgSelect(){ playSound('clear'); imgSelect.clear(); onlyChecked = false; loadHistory(); }
+        // チェックした人だけ表示
+        let onlyChecked = false;
+        function toggleOnlyChecked(){
+            playSound('click');
+            if(!onlyChecked && imgSelect.size===0){ alert('まず、表示したい人の行のチェックを入れてください。'); return; }
+            onlyChecked = !onlyChecked;
+            loadHistory();
+        }
+        function updateOnlyCheckedBtn(){
+            const b=document.getElementById('onlyCheckedBtn'); if(!b) return;
+            if(onlyChecked){
+                b.textContent = `↩ ぜんぶの人を表示にもどす（チェック ${imgSelect.size}人）`;
+                b.style.background='var(--accent-green)'; b.style.color='#fff';
+            } else {
+                b.textContent = `☑ チェックした人だけ表示（${imgSelect.size}）`;
+                b.style.background='#eefaf0'; b.style.color='var(--accent-green)';
+            }
+        }
         let currentSearch = '';
         function applyNameSearch(){
             playSound('click');
@@ -2315,6 +2337,7 @@
             loadHistory();
         }
         function isVisibleInFilter(it){
+            if(onlyChecked && !imgSelect.has(it.name+'|'+it.date)) return false;
             const okSearch = !currentSearch || (it.name||'').toLowerCase().indexOf(currentSearch)>=0;
             const okCat = currentCategoryFilter==='all' ? true : (currentCategoryFilter==='未分類' ? !it.category : it.category===currentCategoryFilter);
             let okStar = true;
