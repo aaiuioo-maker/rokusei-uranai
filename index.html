@@ -1420,6 +1420,7 @@
             <p id="imgHint" style="font-size:11px; color:#666;">画像を長押しして保存</p>
             <div id="imgPos" style="font-size:12px; color:#7b2fbf; font-weight:bold; margin:2px 0 6px;"></div>
             <img id="exportedImage">
+            <button id="imgGenderBtn" style="display:none; width:100%; padding:11px; margin:8px 0 0; border:none; border-radius:10px; background:linear-gradient(135deg,#7dc0ff,#ff9ec7); color:#fff; font-weight:bold; font-size:14px;" onclick="toggleGenderInImage()">👫 六星のキャラ</button>
             <button id="imgSaveBtn" style="display:none; width:100%; padding:12px; margin:8px 0; border:none; border-radius:10px; background:linear-gradient(135deg,#a855f7,#7b2fbf); color:#fff; font-weight:bold; font-size:15px;" onclick="saveShownImage()">📥 この人を画像で保存</button>            <button style="width:100%; padding:10px; border:none; border-radius:10px; background:#f2f2f7;" onclick="closeImageModal()">閉じる</button>
         </div>
     </div>
@@ -2252,6 +2253,8 @@
             $('imgTitle').textContent = on ? 'この人の画像' : '書き出し完了';
             $('imgHint').textContent = on ? '保存するときは下のボタンを押してください（画像の長押しでも保存できます）' : '画像を長押しして保存';
             $('imgSaveBtn').style.display = on ? 'block' : 'none';
+            $('imgGenderBtn').style.display = on ? 'block' : 'none';
+            if (on) updateGenderBtn(idx);
             let pos = '';
             if (on && typeof window.detailOrder === 'function') {
                 const o = window.detailOrder(), i = o.indexOf(idx);
@@ -2698,14 +2701,15 @@
             return guessGender(item.name);
         }
         function updateGenderBtn(index){
-            const b = document.getElementById('genderBtn'); if(!b) return;
+            const b = document.getElementById('genderBtn'), b2 = document.getElementById('imgGenderBtn');
             const history = JSON.parse(localStorage.getItem('rokuseiHistory') || '[]');
-            const item = history[index]; if(!item){ b.style.display='none'; return; }
-            b.style.display='';
+            const item = history[index]; if(!item){ if(b) b.style.display='none'; return; }
+            if(b) b.style.display='';
             const g = item.gender, auto = guessGender(item.name);
             const t = g==='m' ? '男' : g==='f' ? '女' : g==='pair' ? '2人（ペア）'
                     : (auto==='m' ? '男（名前から）' : auto==='f' ? '女（名前から）' : '2人（名前からわからない）');
-            b.textContent = '👫 六星のキャラ：' + t + '　▶ 切りかえ';
+            if(b) b.textContent = '👫 六星のキャラ：' + t + '　▶ 切りかえ';
+            if(b2) b2.textContent = '👫 六星のキャラ：' + t + '　▶ 切りかえ';
         }
         function toggleGender(index){
             const history = JSON.parse(localStorage.getItem('rokuseiHistory') || '[]');
@@ -2716,6 +2720,13 @@
             localStorage.setItem('rokuseiHistory', JSON.stringify(history));
             if(typeof playSound==='function'){ try{ playSound('click'); }catch(e){} }
             updateGenderBtn(index);
+        }
+        function toggleGenderInImage(){
+            if (typeof imgPersonIdx !== 'number') return;
+            const idx = imgPersonIdx;
+            toggleGender(idx);
+            imgSwipeQuiet = true;
+            try { if (imgPersonKind === 'illust') createPersonIllust(idx); else createPersonImage(idx); } finally { imgSwipeQuiet = false; }
         }
         function showDetail(index) {
             playSound('click');
