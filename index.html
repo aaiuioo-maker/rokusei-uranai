@@ -1366,6 +1366,7 @@
             <div style="text-align:right; margin-bottom:6px;"><button style="padding:6px 14px; border:none; border-radius:8px; background:#f2f2f7; font-weight:bold; cursor:pointer; font-size:13px;" onclick="document.getElementById('detailModal').style.display='none'">✕ 閉じる</button></div>
             <div id="detailBody"></div>
             <button class="image-btn" style="margin-top:14px; background:linear-gradient(135deg,#7bc47f,#4a8b6f);" onclick="renamePerson(currentDetailIndex)">✏️ 名前を変更</button>
+            <button class="image-btn" id="genderBtn" style="margin-top:8px; background:linear-gradient(135deg,#7dc0ff,#ff9ec7);" onclick="toggleGender(currentDetailIndex)">👫 六星のキャラ</button>
             <button class="image-btn" style="margin-top:8px;" onclick="createPersonImage(currentDetailIndex)">📸 この人を画像で表示</button>
             <button class="image-btn" style="margin-top:8px; background:linear-gradient(135deg,#ff9ec7,#c77dff);" onclick="createPersonIllust(currentDetailIndex)">🎨 イメージイラストを表示</button>
             <button style="width:100%; padding:11px; border:none; border-radius:10px; background:#f2f2f7; margin-top:8px; font-weight:bold;" onclick="document.getElementById('detailModal').style.display='none'">閉じる</button>
@@ -2677,9 +2678,49 @@
             loadHistory();
             if (document.getElementById('detailModal').style.display === 'flex') showDetail(index);
         }
+        /* ===== 六星のキャラの男女（男の人は男のキャラ、女の人は女のキャラ） =====
+           item.gender：'m'＝男 / 'f'＝女 / 'pair'＝2人（ペアの絵） / なし＝名前から決める（決められないときはペアの絵） */
+        function guessGender(name){
+            let n = String(name||'').replace(/[\s　]/g,'').replace(/(さん|さま|様|氏|先生)$/,'');
+            if(!n) return null;
+            if(/(くん|君|クン)$/.test(n)) return 'm';
+            if(/(ちゃん|チャン)$/.test(n)) n = n.replace(/(ちゃん|チャン)$/,'');
+            if(/(ろう|ロウ|すけ|スケ|ひこ|ヒコ|ぞう|ゾウ|のすけ)$/.test(n)) return 'm';
+            const c = n.slice(-1);
+            if('子美恵奈香江代枝乃絵菜花華佳穂葉沙梨衣咲愛依織緒那瑠彩鈴蘭桜こみなえよのコミナエヨノ'.includes(c)) return 'f';
+            if('郎朗男夫雄介助太汰也哉彦吾吉平蔵治司輔之斗翔丞馬臣弘博浩剛勇亮隆徹'.includes(c)) return 'm';
+            return null;
+        }
+        function itemGender(item){
+            if(!item) return null;
+            if(item.gender==='m' || item.gender==='f') return item.gender;
+            if(item.gender==='pair') return null;
+            return guessGender(item.name);
+        }
+        function updateGenderBtn(index){
+            const b = document.getElementById('genderBtn'); if(!b) return;
+            const history = JSON.parse(localStorage.getItem('rokuseiHistory') || '[]');
+            const item = history[index]; if(!item){ b.style.display='none'; return; }
+            b.style.display='';
+            const g = item.gender, auto = guessGender(item.name);
+            const t = g==='m' ? '男' : g==='f' ? '女' : g==='pair' ? '2人（ペア）'
+                    : (auto==='m' ? '男（名前から）' : auto==='f' ? '女（名前から）' : '2人（名前からわからない）');
+            b.textContent = '👫 六星のキャラ：' + t + '　▶ 切りかえ';
+        }
+        function toggleGender(index){
+            const history = JSON.parse(localStorage.getItem('rokuseiHistory') || '[]');
+            const item = history[index]; if(!item) return;
+            const order = ['auto','m','f','pair'], cur = item.gender || 'auto';
+            const nx = order[(order.indexOf(cur)+1) % order.length];
+            if(nx==='auto') delete item.gender; else item.gender = nx;
+            localStorage.setItem('rokuseiHistory', JSON.stringify(history));
+            if(typeof playSound==='function'){ try{ playSound('click'); }catch(e){} }
+            updateGenderBtn(index);
+        }
         function showDetail(index) {
             playSound('click');
             currentDetailIndex = index;
+            updateGenderBtn(index);
             const history = JSON.parse(localStorage.getItem('rokuseiHistory') || '[]');
             const item = history[index]; if (!item) return;
             const kNum = itemKabNum(item),  kInf = kabInfo(kNum);
@@ -3203,7 +3244,7 @@
                             ctx.fillStyle='#fff'; ctx.font='bold 15px sans-serif'; ctx.textAlign='center'; ctx.fillText(i?'裏':'表', ix, ry+5);
                         }
                         ctx.drawImage(im, ix-w/2, ry-14+lab, w, h);
-                        const kw=STAR_WORD[ks[i].slice(0,-1)], isP=ks[i].slice(-1)==='+', tx=cx-57+blockShift, c=ry-14+lab+h/2;
+                        const kb=ks[i].split(':')[0], kw=STAR_WORD[kb.slice(0,-1)], isP=kb.slice(-1)==='+', tx=cx-57+blockShift, c=ry-14+lab+h/2;
                         if(kw){
                             ctx.textAlign='left';
                             ctx.fillStyle='#8a8070'; ctx.font='bold 13px sans-serif'; ctx.fillText((i?item.subStar:item.star).replace(/[(（].*/,''), tx, c-30);
@@ -3318,7 +3359,8 @@
             const sign=item.star.indexOf('＋')>=0?'+':'-';
             const keys=[ (item.starClass||'').replace('color-','')+sign ];
             if(item.isReigou){ const sb=(starClassFromName(item.subStar)||'').replace('color-',''); if(sb) keys.push(sb+sign); }
-            return keys.filter(k=>STAR_SVG[k]);
+            const g=itemGender(item);
+            return keys.filter(k=>STAR_SVG[k]).map(k=>g ? k+':'+g : k);
         }
         function preloadChibis(keys, cb){
             const need=[...new Set(keys)].filter(k=>!_chibiCache[k]);
@@ -3328,8 +3370,10 @@
                 const im=new Image();
                 im.onload=()=>{ _chibiCache[k]=im; if(--rem===0) cb(); };
                 // 六星の12タイプの絵（img/six-星p・m.png。男女ペアの絵から切り出したもの）。読みこめないときは前の絵（SVG）
-                im.onerror=()=>{ im.onerror=()=>{ if(--rem===0) cb(); }; im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(STAR_SVG[k]); };
-                im.src='img/six-'+k.replace('+','p').replace('-','m')+'.png';
+                const [kb, kg]=k.split(':'), fn='img/six-'+kb.replace('+','p').replace('-','m');
+                const srcs=[...(kg?[fn+'-'+kg+'.png']:[]), fn+'.png', 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(STAR_SVG[kb])];
+                im.onerror=()=>{ srcs.shift(); if(srcs.length) im.src=srcs[0]; else if(--rem===0) cb(); };
+                im.src=srcs[0];
             });
         }
         // 560x700 のタロットカードを ctx の原点(0,0)へ描画（translate/scaleで配置可）
@@ -3342,8 +3386,9 @@
             const starCols={"color-saturn":"#8e6e46","color-mars":"#e63946","color-venus":"#d4af37","color-uranus":"#7c3aed","color-jupiter":"#2ca02c","color-mercury":"#005bb5"};
             const sc=starCols[item.starClass]||'#666';
             const sign=item.star.indexOf('＋')>=0?'+':'-';
-            const mainImg=_chibiCache[(item.starClass||'').replace('color-','')+sign];
-            const subImg=item.isReigou ? _chibiCache[(starClassFromName(item.subStar)||'').replace('color-','')+sign] : null;
+            const _g=itemGender(item), _gs=_g?':'+_g:'';
+            const mainImg=_chibiCache[(item.starClass||'').replace('color-','')+sign+_gs];
+            const subImg=item.isReigou ? _chibiCache[(starClassFromName(item.subStar)||'').replace('color-','')+sign+_gs] : null;
             function drawChibi(img,cxp,yTop,w){ if(img){ const h=w*138/120; ctx.drawImage(img, cxp-w/2, yTop, w, h); } }
             // 背景
             ctx.fillStyle='#0e1430'; ctx.fillRect(0,0,W,H);
