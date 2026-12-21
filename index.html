@@ -3282,7 +3282,8 @@
                         mg.addColorStop(0,'#3d2566'); mg.addColorStop(1,'#1a0e2e');
                         ctx.beginPath(); ctx.arc(mx,my,mr,0,Math.PI*2); ctx.fillStyle=mg; ctx.fill();
                         ctx.lineWidth=3; ctx.strokeStyle=gg.isGold?'#d4af37':'#aab4c8'; ctx.stroke();
-                        drawGogyoEmblem(ctx, gg.base, mx, my, 34, gg.isGold?'#f5d76e':'#d7deeb');
+                        if(drawGogyoArt(ctx, gg.id, mx, my, mr-1.5)){ ctx.beginPath(); ctx.arc(mx,my,mr,0,Math.PI*2); ctx.lineWidth=3; ctx.strokeStyle=gg.isGold?'#d4af37':'#aab4c8'; ctx.stroke(); }
+                        else drawGogyoEmblem(ctx, gg.base, mx, my, 34, gg.isGold?'#f5d76e':'#d7deeb');
                         ctx.beginPath(); ctx.arc(mx+38,my-38,17,0,Math.PI*2); ctx.fillStyle=gg.isGold?'#f5d76e':'#e6ebf3'; ctx.fill();   // 右上に「金」「銀」の札
                         ctx.lineWidth=2.5; ctx.strokeStyle=gg.isGold?'#b8860b':'#8a94a6'; ctx.stroke();
                         ctx.fillStyle=gg.isGold?'#6b4a00':'#4a5568'; ctx.font='bold 20px sans-serif'; ctx.textAlign='center'; ctx.fillText(gg.isGold?'金':'銀', mx+38, my-31);
@@ -3494,6 +3495,14 @@
         }
         function gogyoInfoById(id){ return (typeof GOGYO!=='undefined' && GOGYO.types) ? GOGYO.types.find(function(t){return t.id===id;}) : null; }
         // 五星三心 各座のシンボル絵
+        // 五星三心の12タイプのキャラクターの絵（img/gogyo-金銀_座.png。一覧の絵から切り出したもの）。丸く切りぬいて描く
+        const GOGYO_IMG = {};
+        ['compass','indian','phoenix','clock','chameleon','dolphin'].forEach(b=>['gold','silver'].forEach(g=>{ const im=new Image(); im.src='img/gogyo-'+g+'_'+b+'.png'; GOGYO_IMG[g+'_'+b]=im; }));
+        function drawGogyoArt(ctx, id, cx, cy, r){
+            const im=GOGYO_IMG[id]; if(!(im && im.complete && im.naturalWidth)) return false;
+            ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.clip();
+            ctx.drawImage(im, cx-r, cy-r, r*2, r*2); ctx.restore(); return true;
+        }
         function drawGogyoEmblem(ctx, base, cx, cy, r, color){
             ctx.save();
             ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=Math.max(2,r*0.09); ctx.lineJoin='round'; ctx.lineCap='round';
@@ -3568,7 +3577,8 @@
             ctx.fillStyle=GOLD+'bb'; ctx.font='15px serif'; ctx.fillText('五 星 三 心 占 い', cx, 62);
             ctx.fillStyle='#f3ead5'; ctx.font='bold 26px serif'; ctx.fillText(item.name||'', cx, 102);
             ctx.fillStyle='#b9c0d8'; ctx.font='13px serif'; ctx.fillText((item.date||'')+'　'+item.star, cx, 128);
-            drawGogyoEmblem(ctx, gg.base, cx, 196, 50, accent);
+            if(drawGogyoArt(ctx, gg.id, cx, 196, 58)){ ctx.beginPath(); ctx.arc(cx,196,59,0,Math.PI*2); ctx.lineWidth=3; ctx.strokeStyle=accent; ctx.stroke(); }
+            else drawGogyoEmblem(ctx, gg.base, cx, 196, 50, accent);
             ctx.textAlign='center';
             ctx.fillStyle=accent; ctx.font='bold 42px serif'; ctx.fillText('「'+gg.name+'」', cx, 292);
             let y=330;
