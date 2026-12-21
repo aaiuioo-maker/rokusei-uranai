@@ -3327,8 +3327,9 @@
             need.forEach(k=>{
                 const im=new Image();
                 im.onload=()=>{ _chibiCache[k]=im; if(--rem===0) cb(); };
-                im.onerror=()=>{ if(--rem===0) cb(); };
-                im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(STAR_SVG[k]);
+                // 六星の12タイプの絵（img/six-星p・m.png。男女ペアの絵から切り出したもの）。読みこめないときは前の絵（SVG）
+                im.onerror=()=>{ im.onerror=()=>{ if(--rem===0) cb(); }; im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(STAR_SVG[k]); };
+                im.src='img/six-'+k.replace('+','p').replace('-','m')+'.png';
             });
         }
         // 560x700 のタロットカードを ctx の原点(0,0)へ描画（translate/scaleで配置可）
