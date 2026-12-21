@@ -3039,7 +3039,19 @@
             7:{eye:'side',mouth:'o'},                  8:{eye:'dot',mouth:'grin'}, 9:{eye:'calm',mouth:'smile'},
             11:{eye:'sparkle',mouth:'small'},          22:{plain:true},  33:{plain:true}
         };
+        // カバラのキャラクターの絵（img/kab-N.png。12人の絵から切り出したもの）。読みこめていないときは、前の描き方で描く
+        const KAB_IMG = {};
+        [1,2,3,4,5,6,7,8,9,11,22,33].forEach(n=>{ const im=new Image(); im.src='img/kab-'+n+'.png'; KAB_IMG[n]=im; });
         function drawMascot(ctx,cx,cy,r,num,color){
+            const kim=KAB_IMG[num];
+            if(kim && kim.complete && kim.naturalWidth){
+                const bw=r*2.8, bh=r*2.55, sc=Math.min(bw/kim.naturalWidth, bh/kim.naturalHeight);
+                const w=kim.naturalWidth*sc, h=kim.naturalHeight*sc;
+                ctx.drawImage(kim, cx-w/2, cy+r*1.1-h, w, h); return;
+            }
+            drawMascotOld(ctx,cx,cy,r,num,color);
+        }
+        function drawMascotOld(ctx,cx,cy,r,num,color){
             const f=KAB_FACE[num]||{eye:'dot',mouth:'smile'}, ink='#3a2b2b';
             if(f.plain){   // 22・33 は最初の形のまま（足・影・つや・表情の変化なし）
                 if(num===22){   // カリスマ実現者：後ろから金色の光を放つ
