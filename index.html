@@ -3267,18 +3267,28 @@
                     ctx.font='bold 23px sans-serif';
                     return 126-Math.max(0,...ws.map(t=>ctx.measureText(t).width))/2;
                 })();
+                // 横長のとき、絵の右に「小さい見出し＋大きい一言」を2組書く（右のカバラの列と同じ位置・大きさ）
+                function wordsWide(c, a, aw, b, bw){
+                    const tx=286, tw=W-62-tx; let fs=30;
+                    do{ ctx.font=`bold ${fs}px sans-serif`; }while(Math.max(ctx.measureText(aw).width, ctx.measureText(bw).width)>tw && --fs>16);
+                    ctx.textAlign='left';
+                    ctx.fillStyle='#222'; ctx.fillText(aw, tx, c-8); ctx.fillText(bw, tx, c+56);
+                    ctx.fillStyle='#8a8070'; ctx.font='bold 16px sans-serif'; ctx.fillText(a, tx, c-40); ctx.fillText(b, tx, c+24);
+                    ctx.textAlign='center';
+                }
                 if(!noIllust){
-                    const ks=_chibiKeys(item).filter(k=>_chibiCache[k]), imgs=ks.map(k=>_chibiCache[k]), w=160, h=w*138/120;
+                    const ks=_chibiKeys(item).filter(k=>_chibiCache[k]), imgs=ks.map(k=>_chibiCache[k]), w=wide?(ks.length>1?176:200):160, h=w*138/120;
                     const lab=item.isReigou && imgs.length===2 ? 28 : 0, rh=h+lab+4;   // 霊合星人だけ、絵の上に「表」「裏」の札（2人は縦に並べる）
                     imgs.forEach((im,i)=>{
-                        const ix=cx-150+blockShift, ry=y+i*rh;   // 絵は左に寄せて、右に一言（五星三心と同じ並び）
+                        const ix=wide?166:cx-150+blockShift, ry=y+i*rh;   // 絵は左に寄せて、右に一言（五星三心と同じ並び）
                         if(lab){
                             roundRectPath(ctx, ix-24, ry-12, 48, 24, 12); ctx.fillStyle=i?'#5a6b8c':'#af52de'; ctx.fill();
                             ctx.fillStyle='#fff'; ctx.font='bold 15px sans-serif'; ctx.textAlign='center'; ctx.fillText(i?'裏':'表', ix, ry+5);
                         }
                         ctx.drawImage(im, ix-w/2, ry-14+lab, w, h);
                         const kb=ks[i].split(':')[0], kw=STAR_WORD[kb.slice(0,-1)], isP=kb.slice(-1)==='+', tx=cx-57+blockShift, c=ry-14+lab+h/2;
-                        if(kw){
+                        if(kw && wide) wordsWide(c, (i?item.subStar:item.star).replace(/[(（].*/,''), kw.w, isP?'＋のタイプ':'－のタイプ', isP?kw.p:kw.m);
+                        else if(kw){
                             ctx.textAlign='left';
                             ctx.fillStyle='#8a8070'; ctx.font='bold 13px sans-serif'; ctx.fillText((i?item.subStar:item.star).replace(/[(（].*/,''), tx, c-30);
                             ctx.fillStyle='#222'; ctx.font='bold 23px sans-serif'; ctx.fillText(kw.w, tx, c-6);
@@ -3311,15 +3321,16 @@
                 if(typeof gogyoTypeOf==='function'){ const gg=gogyoTypeOf(item); if(gg){
                     secHead('五星三心占い', '#b8860b');
                     if(!noIllust){   // 五星三心の絵（紺の丸の中に金・銀で）
-                        const mx=cx-135+blockShift, my=y+38, mr=52, mg=ctx.createRadialGradient(mx,my-14,6,mx,my,mr);   // 絵は左に寄せて、右に一言
+                        const mx=wide?166:cx-135+blockShift, my=y+(wide?62:38), mr=wide?78:52, bd=wide?57:38, br=wide?22:17, mg=ctx.createRadialGradient(mx,my-14,6,mx,my,mr);   // 絵は左に寄せて、右に一言
                         mg.addColorStop(0,'#3d2566'); mg.addColorStop(1,'#1a0e2e');
                         ctx.beginPath(); ctx.arc(mx,my,mr,0,Math.PI*2); ctx.fillStyle=mg; ctx.fill();
                         ctx.lineWidth=3; ctx.strokeStyle=gg.isGold?'#d4af37':'#aab4c8'; ctx.stroke();
                         if(drawGogyoArt(ctx, gg.id, mx, my, mr-1.5)){ ctx.beginPath(); ctx.arc(mx,my,mr,0,Math.PI*2); ctx.lineWidth=3; ctx.strokeStyle=gg.isGold?'#d4af37':'#aab4c8'; ctx.stroke(); }
-                        else drawGogyoEmblem(ctx, gg.base, mx, my, 34, gg.isGold?'#f5d76e':'#d7deeb');
-                        ctx.beginPath(); ctx.arc(mx+38,my-38,17,0,Math.PI*2); ctx.fillStyle=gg.isGold?'#f5d76e':'#e6ebf3'; ctx.fill();   // 右上に「金」「銀」の札
+                        else drawGogyoEmblem(ctx, gg.base, mx, my, wide?51:34, gg.isGold?'#f5d76e':'#d7deeb');
+                        ctx.beginPath(); ctx.arc(mx+bd,my-bd,br,0,Math.PI*2); ctx.fillStyle=gg.isGold?'#f5d76e':'#e6ebf3'; ctx.fill();   // 右上に「金」「銀」の札
                         ctx.lineWidth=2.5; ctx.strokeStyle=gg.isGold?'#b8860b':'#8a94a6'; ctx.stroke();
-                        ctx.fillStyle=gg.isGold?'#6b4a00':'#4a5568'; ctx.font='bold 20px sans-serif'; ctx.textAlign='center'; ctx.fillText(gg.isGold?'金':'銀', mx+38, my-31);
+                        ctx.fillStyle=gg.isGold?'#6b4a00':'#4a5568'; ctx.font=`bold ${wide?26:20}px sans-serif`; ctx.textAlign='center'; ctx.fillText(gg.isGold?'金':'銀', mx+bd, my-bd+(wide?9:7));
+                        if(wide){ wordsWide(my, gg.group, GOGYO_WORD[gg.base]||'', gg.isGold?'金のタイプ':'銀のタイプ', GOGYO_KIN_WORD[gg.isGold]); y+=184; } else {
                         const tx=mx+78;   // 座の一言と、金銀の一言
                         ctx.textAlign='left';
                         ctx.fillStyle='#8a8070'; ctx.font='bold 13px sans-serif'; ctx.fillText(gg.group, tx, my-30);
@@ -3327,6 +3338,7 @@
                         ctx.fillStyle='#8a8070'; ctx.font='bold 13px sans-serif'; ctx.fillText(gg.isGold?'金のタイプ':'銀のタイプ', tx, my+20);
                         ctx.fillStyle='#222'; ctx.font='bold 23px sans-serif'; ctx.fillText(GOGYO_KIN_WORD[gg.isGold], tx, my+44);
                         ctx.textAlign='center'; y+=134;
+                        }
                     }
                     ctx.fillStyle='#222'; ctx.font='bold 30px sans-serif'; ctx.fillText(gg.name, cx, y); y+=30;
                     const gi=(typeof gogyoInfoById==='function')?gogyoInfoById(gg.id):null;
@@ -3338,7 +3350,7 @@
                 ctx.save(); if(wide){ y=colTop; ctx.translate(COL,0); }
                 secHead('橙花式カバラ数秘術', '#7b2fbf'); y-=14;
                 // 横長のときは、絵を左・文字を右に置いて横の空白を埋める。3人の高さは左の列の高さに合わせて広げる
-                const rowH=Math.max(196, Math.min(250, (leftY-colTop-80)/3));
+                const rowH=Math.max(196, Math.min(290, (leftY-colTop-80)/3));
                 function blockWide(labelJp, sub, num, info, big, ch){
                     const r=big?74:68, mx=166, my=y+rowH/2+r*0.18, tx=286, tw=W-62-tx, c=y+rowH/2;
                     drawMascot(ctx, mx, my, r, num, ch[1]);
