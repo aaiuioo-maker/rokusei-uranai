@@ -3337,8 +3337,32 @@
                 const leftY=y;
                 ctx.save(); if(wide){ y=colTop; ctx.translate(COL,0); }
                 secHead('橙花式カバラ数秘術', '#7b2fbf'); y-=14;
+                // 横長のときは、絵を左・文字を右に置いて横の空白を埋める。3人の高さは左の列の高さに合わせて広げる
+                const rowH=Math.max(196, Math.min(250, (leftY-colTop-80)/3));
+                function blockWide(labelJp, sub, num, info, big, ch){
+                    const r=big?74:68, mx=166, my=y+rowH/2+r*0.18, tx=286, tw=W-62-tx, c=y+rowH/2;
+                    drawMascot(ctx, mx, my, r, num, ch[1]);
+                    ctx.beginPath(); ctx.arc(mx+r*0.92, my-r*0.92, 19, 0, Math.PI*2); ctx.fillStyle='#fff'; ctx.fill();
+                    ctx.lineWidth=2; ctx.strokeStyle=ch[1]; ctx.stroke();
+                    ctx.fillStyle=ch[1]; ctx.font='bold 20px sans-serif'; ctx.textAlign='center'; ctx.fillText(String(num), mx+r*0.92, my-r*0.92+7);
+                    ctx.textAlign='left';
+                    ctx.fillStyle='#7b2fbf'; ctx.font='bold 17px sans-serif'; ctx.fillText(labelJp, tx, c-46);
+                    ctx.font='bold 13px sans-serif'; ctx.fillText(sub.replace(/[（）]/g,''), tx, c-26);
+                    const nameT=`${num}　${info.name}${isMaster(num)?' ✦':''}`;
+                    let fs=big?28:26; do{ ctx.font=`bold ${fs}px sans-serif`; }while(ctx.measureText(nameT).width>tw && --fs>16);
+                    ctx.fillStyle='#111'; ctx.fillText(nameT, tx, c+8);
+                    ctx.fillStyle='#555'; ctx.font='16px sans-serif';
+                    let line='', ly=c+36;
+                    for(const k of (big?info.catch:(labelJp==='魂の数'?(SOUL[num]||info.catch):(MISSION[num]||info.catch)))){
+                        if(line && ctx.measureText(line+k).width>tw && !'、。」）'.includes(k)){ ctx.fillText(line, tx, ly); ly+=22; line=''; }
+                        line+=k;
+                    }
+                    if(line) ctx.fillText(line, tx, ly);
+                    ctx.textAlign='center'; y+=rowH;
+                }
                 function block(labelJp, sub, num, info, big){
                     const ch = KAB_CHAR[num] || ['✨','#c77dff'];
+                    if(wide && !noIllust){ blockWide(labelJp, sub, num, info, big, ch); return; }
                     const r = big?64:46;
                     if(noIllust){
                         y += big?26:20;
@@ -3365,7 +3389,7 @@
                 // カバラ数秘術の相性（運命数＝鍵の数どうし。橙花さんの本【表1】の ◎ と △）
                 if(typeof window.kcSym==='function' && window.KC_NUMS){
                     const good=window.KC_NUMS.filter(n=>window.kcSym(kNum,n)==='◎'), bad=window.KC_NUMS.filter(n=>window.kcSym(kNum,n)==='△');
-                    y-=4;
+                    y+=wide?10:-4;
                     goodBad('相性の良い数（◎）', good.join('・'), 'あまり良くない数（△）', bad.join('・'));
                     y+=6;
                 }
