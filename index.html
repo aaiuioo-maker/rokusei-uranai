@@ -1366,8 +1366,8 @@
             <div style="text-align:right; margin-bottom:6px;"><button style="padding:6px 14px; border:none; border-radius:8px; background:#f2f2f7; font-weight:bold; cursor:pointer; font-size:13px;" onclick="document.getElementById('detailModal').style.display='none'">✕ 閉じる</button></div>
             <div id="detailBody"></div>
             <button class="image-btn" style="margin-top:14px; background:linear-gradient(135deg,#7bc47f,#4a8b6f);" onclick="renamePerson(currentDetailIndex)">✏️ 名前を変更</button>
-            <button class="image-btn" id="genderBtn" style="margin-top:8px; background:linear-gradient(135deg,#7dc0ff,#ff9ec7);" onclick="toggleGender(currentDetailIndex)">👫 六星のキャラ</button>
             <button class="image-btn" style="margin-top:8px;" onclick="createPersonImage(currentDetailIndex)">📸 この人を画像で表示</button>
+            <button class="image-btn" id="genderBtn" style="margin-top:8px; background:linear-gradient(135deg,#7dc0ff,#ff9ec7);" onclick="toggleGender(currentDetailIndex)">👫 六星のキャラ</button>
             <button class="image-btn" style="margin-top:8px; background:linear-gradient(135deg,#ff9ec7,#c77dff);" onclick="createPersonIllust(currentDetailIndex)">🎨 イメージイラストを表示</button>
             <button style="width:100%; padding:11px; border:none; border-radius:10px; background:#f2f2f7; margin-top:8px; font-weight:bold;" onclick="document.getElementById('detailModal').style.display='none'">閉じる</button>
         </div>
@@ -1420,6 +1420,10 @@
             <p id="imgHint" style="font-size:11px; color:#666;">画像を長押しして保存</p>
             <div id="imgPos" style="font-size:12px; color:#7b2fbf; font-weight:bold; margin:2px 0 6px;"></div>
             <button id="imgGenderBtn" style="display:none; width:100%; padding:11px; margin:4px 0 8px; border:none; border-radius:10px; background:linear-gradient(135deg,#7dc0ff,#ff9ec7); color:#fff; font-weight:bold; font-size:14px;" onclick="toggleGenderInImage()">👫 六星のキャラ</button>
+            <div id="imgLayoutPick" style="display:none; gap:8px; margin:0 0 8px;">
+                <button id="imgLayoutTall" style="flex:1; padding:10px; border-radius:10px; font-weight:bold; font-size:14px;" onclick="setImgWide(false)">📱 縦型</button>
+                <button id="imgLayoutWide" style="flex:1; padding:10px; border-radius:10px; font-weight:bold; font-size:14px;" onclick="setImgWide(true)">🖥️ 横長</button>
+            </div>
             <img id="exportedImage">
             <button id="imgSaveBtn" style="display:none; width:100%; padding:12px; margin:8px 0; border:none; border-radius:10px; background:linear-gradient(135deg,#a855f7,#7b2fbf); color:#fff; font-weight:bold; font-size:15px;" onclick="saveShownImage()">📥 この人を画像で保存</button>            <button style="width:100%; padding:10px; border:none; border-radius:10px; background:#f2f2f7;" onclick="closeImageModal()">閉じる</button>
         </div>
@@ -2246,6 +2250,13 @@
         let imgPersonIdx = null;
         let imgSwipeQuiet = false;   // 左右スワイプで画像を作り直すときは完成音を鳴らさない
         let imgPersonKind = 'person';   // 'person'＝この人を画像で表示 / 'illust'＝イメージイラスト（左右にスワイプしても同じ種類の画像で前後の人を出す）
+        let imgWide = localStorage.getItem('rokuseiImgWide') === '1';   // この人の画像の形。false＝縦型 / true＝横長（えらんだ形を覚えておく）
+        function setImgWide(w) {
+            if (typeof imgPersonIdx !== 'number' || w === imgWide) return;
+            imgWide = w; localStorage.setItem('rokuseiImgWide', w ? '1' : '0');
+            imgSwipeQuiet = true;
+            try { createPersonImage(imgPersonIdx); } finally { imgSwipeQuiet = false; }
+        }
         function setImagePersonMode(idx) {
             imgPersonIdx = idx;
             const on = idx !== null, $ = id => document.getElementById(id);
@@ -2255,6 +2266,13 @@
             $('imgSaveBtn').style.display = on ? 'block' : 'none';
             $('imgGenderBtn').style.display = on ? 'block' : 'none';
             if (on) updateGenderBtn(idx);
+            const pick = on && imgPersonKind === 'person';   // 縦型・横長は「この人を画像で表示」だけ
+            $('imgLayoutPick').style.display = pick ? 'flex' : 'none';
+            [['imgLayoutTall', !imgWide], ['imgLayoutWide', imgWide]].forEach(([id, sel]) => {
+                const b = $(id); b.setAttribute('aria-pressed', sel);
+                b.style.background = sel ? '#7b2fbf' : '#fff'; b.style.color = sel ? '#fff' : '#7b2fbf'; b.style.border = '2px solid #7b2fbf';
+            });
+            $('imgSaveBtn').textContent = '📥 この人を画像で保存' + (pick ? (imgWide ? '（横長）' : '（縦型）') : '');
             let pos = '';
             if (on && typeof window.detailOrder === 'function') {
                 const o = window.detailOrder(), i = o.indexOf(idx);
@@ -2265,7 +2283,7 @@
         async function saveShownImage() {
             const src = document.getElementById('exportedImage').src; if (!src) return;
             const h = JSON.parse(localStorage.getItem('rokuseiHistory') || '[]'), it = h[imgPersonIdx] || {};
-            const name = ((it.name || '占い') + (imgPersonKind === 'illust' ? '_イメージイラスト' : '_六星カバラ')).replace(/[\/:*?"<>|\s]/g, '') + '.png';
+            const name = ((it.name || '占い') + (imgPersonKind === 'illust' ? '_イメージイラスト' : imgWide ? '_六星カバラ_横長' : '_六星カバラ')).replace(/[\/:*?"<>|\s]/g, '') + '.png';
             try {
                 const blob = await (await fetch(src)).blob();
                 const file = new File([blob], name, { type: 'image/png' });
@@ -3206,10 +3224,13 @@
             const mNum=itemMission(item), mInf=kabInfo(mNum);
             const starColors={"color-saturn":"#8e6e46","color-mars":"#e63946","color-venus":"#d4af37","color-uranus":"#7c3aed","color-jupiter":"#2ca02c","color-mercury":"#005bb5"};
             const W=640, cx=W/2;
+            const wide=imgWide, COL=600, FW=wide?W+COL:W;   // 横長は、左の列（六星・五星三心）の COL 右にカバラの列を置く
+            let colTop=0;
             const plusSign = item.star.indexOf('＋')>=0;
             // 内容を描画し、最後のy座標を返す（高さ実測に使う）
             function drawContent(ctx){
                 let y=58;
+                ctx.save(); if(wide) ctx.translate(COL/2,0);
                 // タイトル
                 ctx.fillStyle='#7b2fbf'; ctx.font='bold 21px sans-serif'; ctx.textAlign='center';
                 ctx.fillText('六星占術 × 橙花式カバラ数秘術', cx, y); y+=28;
@@ -3220,6 +3241,7 @@
                 ctx.fillText(`${item.name}`, cx, y); y+=28;
                 ctx.fillStyle='#666'; ctx.font='14px sans-serif';
                 ctx.fillText(`${item.date} (${item.zodiac})${item.bloodType?' ・ '+item.bloodType:''}`, cx, y); y+=40;
+                ctx.restore(); colTop=y;
                 // 見出し（左右に線を引いた、占いの名前）
                 function secHead(text, color){
                     ctx.font='bold 17px sans-serif'; ctx.textAlign='center';
@@ -3309,9 +3331,11 @@
                     ctx.fillStyle='#222'; ctx.font='bold 30px sans-serif'; ctx.fillText(gg.name, cx, y); y+=30;
                     const gi=(typeof gogyoInfoById==='function')?gogyoInfoById(gg.id):null;
                     if(gi) goodBad('相性の良い相手', gi.good, 'あまり良くない相手', gi.bad);
-                    divider();
+                    if(!wide) divider();
                 } }
                 // ===== 3. 橙花式カバラ数秘術（絵の上に見出し） =====
+                const leftY=y;
+                ctx.save(); if(wide){ y=colTop; ctx.translate(COL,0); }
                 secHead('橙花式カバラ数秘術', '#7b2fbf'); y-=14;
                 function block(labelJp, sub, num, info, big){
                     const ch = KAB_CHAR[num] || ['✨','#c77dff'];
@@ -3345,21 +3369,23 @@
                     goodBad('相性の良い数（◎）', good.join('・'), 'あまり良くない数（△）', bad.join('・'));
                     y+=6;
                 }
-                return y;
+                ctx.restore();
+                return wide?Math.max(leftY,y):y;
             }
             // 1) 高さを実測
-            const mcv=document.createElement('canvas'); mcv.width=W; mcv.height=3200;
+            const mcv=document.createElement('canvas'); mcv.width=FW; mcv.height=3200;
             const finalY=drawContent(mcv.getContext('2d'));
             // 2) 余白を詰めてぴったりの高さで本番描画
             const H=Math.round(finalY + 58);
-            const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+            const cv=document.createElement('canvas'); cv.width=FW; cv.height=H;
             const ctx=cv.getContext('2d');
             const bg=ctx.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#f6f1ff'); bg.addColorStop(1,'#eaf3ff');
-            ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
-            roundRectPath(ctx,22,22,W-44,H-44,30); ctx.fillStyle='#ffffff'; ctx.fill();
+            ctx.fillStyle=bg; ctx.fillRect(0,0,FW,H);
+            roundRectPath(ctx,22,22,FW-44,H-44,30); ctx.fillStyle='#ffffff'; ctx.fill();
             drawContent(ctx);
+            if(wide){ ctx.strokeStyle='#e2dcf0'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(FW/2,colTop-10); ctx.lineTo(FW/2,H-60); ctx.stroke(); }
             ctx.fillStyle='#bbb'; ctx.font='11px sans-serif'; ctx.textAlign='center';
-            ctx.fillText('六星占術 × 橙花式カバラ数秘術 判定アプリ', cx, H-30);
+            ctx.fillText('六星占術 × 橙花式カバラ数秘術 判定アプリ', FW/2, H-30);
             document.getElementById('exportedImage').src = cv.toDataURL();
             document.getElementById('detailModal').style.display='none'; imageBackToDetail = true; setImagePersonMode(index);
             document.getElementById('imageModal').style.display='flex';
