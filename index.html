@@ -3238,9 +3238,9 @@
                 ctx.fillText('× ゲッターズ五星三心占い', cx, y); y+=32;
                 // 名前
                 ctx.fillStyle='#000'; ctx.font='bold 30px sans-serif';
-                ctx.fillText(`${item.name}`, cx, y); y+=28;
-                ctx.fillStyle='#666'; ctx.font='14px sans-serif';
-                ctx.fillText(`${item.date} (${item.zodiac})${item.bloodType?' ・ '+item.bloodType:''}`, cx, y); y+=40;
+                ctx.fillText(`${item.name}`, cx, y); y+=wide?36:33;
+                ctx.fillStyle='#444'; ctx.font=`bold ${wide?25:21}px sans-serif`;   // 生年月日・干支・血液型
+                ctx.fillText(`${item.date} (${item.zodiac})${item.bloodType?' ・ '+item.bloodType:''}`, cx, y); y+=44;
                 ctx.restore(); colTop=y;
                 // 見出し（左右に線を引いた、占いの名前）
                 function secHead(text, color){
