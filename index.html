@@ -241,7 +241,9 @@
         .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 1000; justify-content: center; align-items: center; }
         .modal-content { background: white; padding: 20px; border-radius: 16px; width: 85%; text-align: center; }
         #exportedImage { max-width: 100%; max-height: 62vh; height: auto; margin: 10px 0; border-radius: 8px; border: 1px solid #ddd; }
-        #imageModal .modal-content { max-height: 92vh; overflow-y: auto; }
+        #imageModal .modal-content { max-height: 92vh; overflow-y: auto; position: relative; }
+        /* キャラクターが動く絵。画像の上にぴったり重ねる（さわった操作は下の画像に通すので、長押しの保存もできる） */
+        #imgMotion { display: none; position: absolute; pointer-events: none; border-radius: 8px; }
         /* 「この人を画像で表示」のときは、説明を出さずに、画像を1画面に収まるいちばん大きな大きさで */
         #imageModal.img-person .modal-content { width: 96%; max-width: 640px; max-height: 96vh; padding: 8px 6px 10px; }
         #imageModal.img-person #imgTitle, #imageModal.img-person #imgHint, #imageModal.img-person #imgPos { display: none; }
@@ -1425,7 +1427,10 @@
                 <button id="imgLayoutWide" style="flex:1; padding:10px; border-radius:10px; font-weight:bold; font-size:14px;" onclick="setImgWide(true)">🖥️ 横長</button>
             </div>
             <img id="exportedImage">
-            <button id="imgSaveBtn" style="display:none; width:100%; padding:12px; margin:8px 0; border:none; border-radius:10px; background:linear-gradient(135deg,#a855f7,#7b2fbf); color:#fff; font-weight:bold; font-size:15px;" onclick="saveShownImage()">📥 この人を画像で保存</button>            <button style="width:100%; padding:10px; border:none; border-radius:10px; background:#f2f2f7;" onclick="closeImageModal()">閉じる</button>
+            <canvas id="imgMotion" aria-hidden="true"></canvas>
+            <button id="imgSaveBtn" style="display:none; width:100%; padding:12px; margin:8px 0; border:none; border-radius:10px; background:linear-gradient(135deg,#a855f7,#7b2fbf); color:#fff; font-weight:bold; font-size:15px;" onclick="saveShownImage()">📥 この人を画像で保存</button>
+            <button id="imgMovieBtn" style="display:none; width:100%; padding:12px; margin:0 0 8px; border:none; border-radius:10px; background:linear-gradient(135deg,#ff9f43,#e0558a); color:#fff; font-weight:bold; font-size:15px;" onclick="saveMotionMovie()">🎬 動く動画で保存</button>
+            <button style="width:100%; padding:10px; border:none; border-radius:10px; background:#f2f2f7;" onclick="closeImageModal()">閉じる</button>
         </div>
     </div>
     <script>
@@ -2272,6 +2277,8 @@
                 const b = $(id); b.setAttribute('aria-pressed', sel);
                 b.style.background = sel ? '#7b2fbf' : '#fff'; b.style.color = sel ? '#fff' : '#7b2fbf'; b.style.border = '2px solid #7b2fbf';
             });
+            if (!pick) stopMotion();
+            $('imgMovieBtn').style.display = pick && motion ? 'block' : 'none';
             $('imgSaveBtn').textContent = '📥 この人を画像で保存' + (pick ? (imgWide ? '（横長）' : '（縦型）') : '');
             let pos = '';
             if (on && typeof window.detailOrder === 'function') {
@@ -2290,6 +2297,96 @@
                 if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }   // iPhone：共有の画面から「画像を保存」
             } catch (e) { if (e && e.name === 'AbortError') return; }
             const a = document.createElement('a'); a.href = src; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+        }
+        // ===== キャラクターが動く絵と、動画の保存 =====
+        // 画像を「動かない部分（base）」と「キャラクター（actors）」に分けて、キャラクターだけ少しずつ動かして重ねる
+        const MOTION_LOOP = 2, MOTION_SEC = 6;   // 2秒でひとまわり。動画は6秒（3回分）なので、くり返してもつながる
+        let motion = null, motionRaf = 0, movieRec = null, movieFile = null;
+        function stopMotion() {
+            cancelAnimationFrame(motionRaf); motion = null; movieFile = null;
+            if (movieRec) { movieRec.cancelled = true; if (movieRec.rec.state !== 'inactive') movieRec.rec.stop(); movieRec = null; }
+            document.getElementById('imgMotion').style.display = 'none';
+            resetMovieBtn();
+        }
+        function resetMovieBtn() { const b = document.getElementById('imgMovieBtn'); b.disabled = false; b.style.opacity = ''; b.textContent = '🎬 動く動画で保存' + (imgWide ? '（横長）' : '（縦型）'); }
+        function startMotion(base, actors) {
+            stopMotion();
+            const cv = document.getElementById('imgMotion'), img = document.getElementById('exportedImage');
+            cv.width = base.width; cv.height = base.height;
+            const m = motion = { base, actors, cv, t0: performance.now() }, g = cv.getContext('2d');
+            (function tick(now) {
+                if (motion !== m) return;
+                motionRaf = requestAnimationFrame(tick);
+                drawMotion(g, m, Math.max(0, (now || m.t0) - m.t0) / 1000);
+                if (img.offsetWidth) {   // 画像の場所と大きさに合わせる
+                    const st = cv.style; st.display = 'block';
+                    st.left = img.offsetLeft + 'px'; st.top = img.offsetTop + 'px'; st.width = img.offsetWidth + 'px'; st.height = img.offsetHeight + 'px';
+                }
+            })();
+        }
+        function drawMotion(g, m, sec) {
+            g.setTransform(1,0,0,1,0,0); g.drawImage(m.base, 0, 0);
+            m.actors.forEach((a, i) => {
+                if (a.move === 'still') { g.setTransform(a.tf); a.draw(g); return; }
+                const p = ((sec / MOTION_LOOP + i * 0.17) % 1) * Math.PI * 2, s = Math.sin(p), c = Math.cos(2 * p);
+                let dy = 0, lean = 0, rot = 0, sy = 1;
+                if (a.move === 'hop') { const u = Math.abs(s); dy = -u * a.size * 0.07; sy = 1 - 0.05 * (1 - u) * (1 - u); rot = s * 0.03; }   // ぴょんぴょん
+                else if (a.move === 'float') { dy = (s - 1) * a.size * 0.022; rot = Math.cos(p) * 0.04; }                        // ふわふわ
+                else if (a.move === 'swing') { rot = s * 0.07; }                                                                // ゆらゆら（メダル）
+                else { lean = s * 0.06; sy = 1 + c * 0.012; }                                                                    // 足もとはそのままで、体をゆらす
+                g.setTransform(a.tf); g.translate(a.x, a.y + dy); g.rotate(rot); g.transform(1, 0, -lean, 1, 0, 0); g.scale(1 / Math.sqrt(sy), sy); g.translate(-a.x, -a.y);
+                a.draw(g);
+            });
+            g.setTransform(1,0,0,1,0,0);
+        }
+        function movieType() {
+            if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) return '';
+            return ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.42E028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+        }
+        async function saveMotionMovie() {
+            if (!motion || movieRec) return;
+            if (movieFile) { await giveMovie(); return; }   // もう作ってあるときは、すぐ保存
+            const type = movieType(), btn = document.getElementById('imgMovieBtn');
+            if (!type) { alert('このブラウザでは動画を作れません。新しい Safari か Chrome で開いてください。'); return; }
+            const h = JSON.parse(localStorage.getItem('rokuseiHistory') || '[]'), it = h[imgPersonIdx] || {}, m = motion;
+            // 動画のたて・よこは偶数でないと作れないので、はしの1ドットを切る
+            const cv = document.createElement('canvas'); cv.width = m.base.width & ~1; cv.height = m.base.height & ~1;
+            const g = cv.getContext('2d'); drawMotion(g, m, 0);
+            const chunks = []; let rec, stream;
+            try { stream = cv.captureStream(30); rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8000000 }); rec.start(); }
+            catch (e) { alert('動画を作れませんでした。'); return; }
+            const job = movieRec = { rec, cancelled: false };
+            btn.disabled = true; btn.style.opacity = '.75';
+            const stopped = new Promise(ok => { rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); }; rec.onstop = ok; rec.onerror = () => { job.failed = true; ok(); }; });
+            const t0 = performance.now();
+            (function step() {
+                if (job.cancelled || job.failed) return;
+                const sec = (performance.now() - t0) / 1000;
+                if (sec >= MOTION_SEC) { rec.stop(); return; }
+                drawMotion(g, m, sec); btn.textContent = '🎬 動画を作っています… ' + Math.floor(sec / MOTION_SEC * 100) + '%';
+                requestAnimationFrame(step);
+            })();
+            await stopped; stream.getTracks().forEach(t => t.stop());
+            if (job.cancelled) return;
+            movieRec = null; resetMovieBtn();
+            const mime = (rec.mimeType || type).split(';')[0], blob = new Blob(chunks, { type: mime });
+            if (job.failed || !blob.size) { alert('動画を作れませんでした。'); return; }
+            const name = ((it.name || '占い') + '_六星カバラ_動く' + (imgWide ? '_横長' : '')).replace(/[\/:*?"<>|\s]/g, '') + (mime === 'video/mp4' ? '.mp4' : '.webm');
+            movieFile = new File([blob], name, { type: mime });
+            await giveMovie();
+        }
+        async function giveMovie() {
+            const file = movieFile, btn = document.getElementById('imgMovieBtn');
+            if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {   // スマホ：共有の画面から「ビデオを保存」
+                try { await navigator.share({ files: [file] }); return; }
+                catch (e) {
+                    if (e && e.name === 'AbortError') return;
+                    // 作っている間に時間がたつと、もう一度押さないと共有の画面を出せない
+                    if (e && e.name === 'NotAllowedError') { if (movieFile === file) btn.textContent = '✅ 動画ができました。ここを押して保存'; return; }
+                }
+            }
+            const a = document.createElement('a'), url = URL.createObjectURL(file); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
         }
         (function imageSwipe(){
             const box = document.querySelector('#imageModal .modal-content'); if (!box) return;
@@ -3112,6 +3209,8 @@
         // カバラのキャラクターの絵（img/kab-N.png。12人の絵から切り出したもの）。読みこめていないときは、前の描き方で描く
         const KAB_IMG = {};
         [1,2,3,4,5,6,7,8,9,11,22,33].forEach(n=>{ const im=new Image(); im.src='img/kab-'+n+'.png'; KAB_IMG[n]=im; });
+        // 動く絵での動き方：hop＝ぴょんぴょん / sway＝体をゆらす / float＝ふわふわ
+        const KAB_MOVE = { 1:'hop', 2:'sway', 3:'hop', 4:'sway', 5:'hop', 6:'float', 7:'sway', 8:'hop', 9:'float', 11:'float', 22:'sway', 33:'float' };
         function drawMascot(ctx,cx,cy,r,num,color){
             const kim=KAB_IMG[num];
             if(kim && kim.complete && kim.naturalWidth){
@@ -3228,7 +3327,9 @@
             let colTop=0;
             const plusSign = item.star.indexOf('＋')>=0;
             // 内容を描画し、最後のy座標を返す（高さ実測に使う）
-            function drawContent(ctx){
+            // actors をわたすと、キャラクターは描かずに actors に入れる（動く絵で、あとから動かして重ねるため）
+            function drawContent(ctx, actors){
+                const actor=(move,x,footY,size,draw)=>{ if(actors) actors.push({move, x, y:footY, size, draw, tf:ctx.getTransform()}); else draw(ctx); };
                 let y=58;
                 ctx.save(); if(wide) ctx.translate(COL/2,0);
                 // タイトル
@@ -3285,7 +3386,7 @@
                             roundRectPath(ctx, ix-24, ry-12, 48, 24, 12); ctx.fillStyle=i?'#5a6b8c':'#af52de'; ctx.fill();
                             ctx.fillStyle='#fff'; ctx.font='bold 15px sans-serif'; ctx.textAlign='center'; ctx.fillText(i?'裏':'表', ix, ry+5);
                         }
-                        ctx.drawImage(im, ix-w/2, ry-14+lab, w, h);
+                        actor('sway', ix, ry-14+lab+h, h, c=>c.drawImage(im, ix-w/2, ry-14+lab, w, h));
                         const kb=ks[i].split(':')[0], kw=STAR_WORD[kb.slice(0,-1)], isP=kb.slice(-1)==='+', tx=cx-57+blockShift, c=ry-14+lab+h/2;
                         if(kw && wide) wordsWide(c, (i?item.subStar:item.star).replace(/[(（].*/,''), kw.w, isP?'＋のタイプ':'－のタイプ', isP?kw.p:kw.m);
                         else if(kw){
@@ -3322,6 +3423,7 @@
                     secHead('五星三心占い', '#b8860b');
                     if(!noIllust){   // 五星三心の絵（紺の丸の中に金・銀で）
                         const mx=wide?166:cx-135+blockShift, my=y+(wide?62:38), mr=wide?78:52, bd=wide?57:38, br=wide?22:17, mg=ctx.createRadialGradient(mx,my-14,6,mx,my,mr);   // 絵は左に寄せて、右に一言
+                        actor('swing', mx, my, mr*2, ctx=>{
                         mg.addColorStop(0,'#3d2566'); mg.addColorStop(1,'#1a0e2e');
                         ctx.beginPath(); ctx.arc(mx,my,mr,0,Math.PI*2); ctx.fillStyle=mg; ctx.fill();
                         ctx.lineWidth=3; ctx.strokeStyle=gg.isGold?'#d4af37':'#aab4c8'; ctx.stroke();
@@ -3330,6 +3432,7 @@
                         ctx.beginPath(); ctx.arc(mx+bd,my-bd,br,0,Math.PI*2); ctx.fillStyle=gg.isGold?'#f5d76e':'#e6ebf3'; ctx.fill();   // 右上に「金」「銀」の札
                         ctx.lineWidth=2.5; ctx.strokeStyle=gg.isGold?'#b8860b':'#8a94a6'; ctx.stroke();
                         ctx.fillStyle=gg.isGold?'#6b4a00':'#4a5568'; ctx.font=`bold ${wide?26:20}px sans-serif`; ctx.textAlign='center'; ctx.fillText(gg.isGold?'金':'銀', mx+bd, my-bd+(wide?9:7));
+                        });
                         if(wide){ wordsWide(my, gg.group, GOGYO_WORD[gg.base]||'', gg.isGold?'金のタイプ':'銀のタイプ', GOGYO_KIN_WORD[gg.isGold]); y+=184; } else {
                         const tx=mx+78;   // 座の一言と、金銀の一言
                         ctx.textAlign='left';
@@ -3353,10 +3456,12 @@
                 const rowH=Math.max(196, Math.min(290, (leftY-colTop-80)/3));
                 function blockWide(labelJp, sub, num, info, big, ch){
                     const r=big?74:68, mx=166, my=y+rowH/2+r*0.18, tx=286, tw=W-62-tx, c=y+rowH/2;
-                    drawMascot(ctx, mx, my, r, num, ch[1]);
+                    actor(KAB_MOVE[num]||'hop', mx, my+r*1.1, r*2.5, c=>drawMascot(c, mx, my, r, num, ch[1]));
+                    actor('still', 0, 0, 0, ctx=>{   // 番号の丸（動くキャラクターの上に重ねる）
                     ctx.beginPath(); ctx.arc(mx+r*0.92, my-r*0.92, 19, 0, Math.PI*2); ctx.fillStyle='#fff'; ctx.fill();
                     ctx.lineWidth=2; ctx.strokeStyle=ch[1]; ctx.stroke();
                     ctx.fillStyle=ch[1]; ctx.font='bold 20px sans-serif'; ctx.textAlign='center'; ctx.fillText(String(num), mx+r*0.92, my-r*0.92+7);
+                    });
                     ctx.textAlign='left';
                     ctx.fillStyle='#7b2fbf'; ctx.font='bold 17px sans-serif'; ctx.fillText(labelJp, tx, c-46);
                     ctx.font='bold 13px sans-serif'; ctx.fillText(sub.replace(/[（）]/g,''), tx, c-26);
@@ -3380,11 +3485,13 @@
                         y += big?26:20;
                     } else {
                         y += Math.round(r*(1.3 + (KAB_TOP[num]||0.3))) + 10;   // 頭の上の飾りの高さの分だけ、上の文字との間をあける
-                        drawMascot(ctx, cx, y, r, num, ch[1]);
+                        const my=y; actor(KAB_MOVE[num]||'hop', cx, my+r*1.1, r*2.5, c=>drawMascot(c, cx, my, r, num, ch[1]));
+                        actor('still', 0, 0, 0, ctx=>{
                         ctx.fillStyle=ch[1]; ctx.font=`bold ${big?22:18}px sans-serif`; ctx.textAlign='center';
-                        ctx.beginPath(); ctx.arc(cx+r*0.78, y-r*0.78, big?20:16, 0, Math.PI*2); ctx.fillStyle='#fff'; ctx.fill();
+                        ctx.beginPath(); ctx.arc(cx+r*0.78, my-r*0.78, big?20:16, 0, Math.PI*2); ctx.fillStyle='#fff'; ctx.fill();
                         ctx.lineWidth=2; ctx.strokeStyle=ch[1]; ctx.stroke(); ctx.fillStyle=ch[1];
-                        ctx.fillText(String(num), cx+r*0.78, y-r*0.78+(big?7:6));
+                        ctx.fillText(String(num), cx+r*0.78, my-r*0.78+(big?7:6));
+                        });
                         y += Math.round(r*1.15) + 20;   // 足と影の分、下の文字との間をあける
                     }
                     ctx.fillStyle='#7b2fbf'; ctx.font='bold 15px sans-serif';
@@ -3413,17 +3520,22 @@
             const finalY=drawContent(mcv.getContext('2d'));
             // 2) 余白を詰めてぴったりの高さで本番描画
             const H=Math.round(finalY + 58);
+            function paint(actors){
             const cv=document.createElement('canvas'); cv.width=FW; cv.height=H;
             const ctx=cv.getContext('2d');
             const bg=ctx.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#f6f1ff'); bg.addColorStop(1,'#eaf3ff');
             ctx.fillStyle=bg; ctx.fillRect(0,0,FW,H);
             roundRectPath(ctx,22,22,FW-44,H-44,30); ctx.fillStyle='#ffffff'; ctx.fill();
-            drawContent(ctx);
+            drawContent(ctx, actors);
             if(wide){ ctx.strokeStyle='#e2dcf0'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(FW/2,colTop-10); ctx.lineTo(FW/2,H-60); ctx.stroke(); }
             ctx.fillStyle='#bbb'; ctx.font='11px sans-serif'; ctx.textAlign='center';
             ctx.fillText('六星占術 × 橙花式カバラ数秘術 判定アプリ', FW/2, H-30);
+            return cv; }
+            const cv=paint(), actors=[], base=noIllust?null:paint(actors);   // cv＝保存する画像、base＝キャラクターのいない絵
             document.getElementById('exportedImage').src = cv.toDataURL();
-            document.getElementById('detailModal').style.display='none'; imageBackToDetail = true; setImagePersonMode(index);
+            document.getElementById('detailModal').style.display='none'; imageBackToDetail = true;
+            if(base && actors.length) startMotion(base, actors); else stopMotion();
+            setImagePersonMode(index);
             document.getElementById('imageModal').style.display='flex';
         }
 
