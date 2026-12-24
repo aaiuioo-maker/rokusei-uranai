@@ -2300,7 +2300,7 @@
         }
         // ===== キャラクターが動く絵と、動画の保存 =====
         // 画像を「動かない部分（base）」と「キャラクター（actors）」に分けて、キャラクターだけ少しずつ動かして重ねる
-        const MOTION_LOOP = 2, MOTION_SEC = 6;   // 2秒でひとまわり。動画は6秒（3回分）なので、くり返してもつながる
+        const MOTION_LOOP = 10, MOTION_SEC = 10;   // 10秒でひとまわり。1人ずつ順番に「見せ場」が来て、最後に全員でジャンプする。くり返してもつながる
         let motion = null, motionRaf = 0, movieRec = null, movieFile = null;
         function stopMotion() {
             cancelAnimationFrame(motionRaf); motion = null; movieFile = null;
@@ -2324,18 +2324,133 @@
                 }
             })();
         }
+        // 見せ場の動き。u＝見せ場の中の進みぐあい（0〜1）。dx・dy・grow は体の大きさを1とした値、mid＝体の真ん中を中心に回す
+        const easeIO = u => u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u);
+        function jumpPose(u, height) {   // しゃがむ → とぶ → 着地でつぶれる
+            if (u < 0.2) { const k = Math.sin(u / 0.2 * Math.PI / 2); return { sy: 1 - 0.14 * k }; }
+            if (u < 0.72) { const k = (u - 0.2) / 0.52; return { dy: -height * 4 * k * (1 - k), sy: 0.86 + 0.24 * Math.min(1, k * 4) - 0.1 * k }; }
+            const k = (u - 0.72) / 0.28; return { sy: 1 - 0.14 * Math.cos(k * Math.PI * 2.5) * (1 - k) };
+        }
+        const E = u => Math.sin(u * Math.PI);   // はじめと終わりが0の山
+        const MOTION_ACT = {
+            // 六星
+            'six:saturn':  { fx: 'orbit', col: '#c79a4b', pose: u => jumpPose((u * 2) % 1, 0.09) },                                       // どっしり2回ふみしめる＋土星の輪
+            'six:venus':   { fx: 'star',  col: '#ffcf3f', pose: u => ({ turn: Math.cos(easeIO(u) * Math.PI * 4), dy: -0.05 * E(u) }) },    // くるくる回る
+            'six:mars':    { fx: 'flame', col: '#ff6a3d', pose: u => jumpPose(u, 0.22) },                                                 // 大ジャンプ
+            'six:jupiter': { fx: 'leaf',  col: '#58b957', pose: u => ({ grow: 0.13 * E(u), bend: 0.12 * Math.sin(u * Math.PI * 4) * E(u) }) },   // 木のようにのびる
+            'six:mercury': { fx: 'drop',  col: '#4aa8ff', pose: u => ({ bend: 0.3 * Math.sin(u * Math.PI * 4) * E(u), dy: -0.03 * E(u) }) },     // 水のようにゆれる
+            'six:uranus':  { fx: 'bolt',  col: '#9a6bff', pose: u => ({ ...jumpPose(u, 0.15), dx: 0.025 * Math.sin(u * Math.PI * 16) * E(u) }) },  // ビビッとはねる
+            // 五星三心
+            'gg:compass':   { fx: 'star',  col: '#ffcf3f', pose: u => ({ rot: Math.PI * 2 * easeIO(Math.min(1, u * 1.5)) + (u > 0.66 ? 0.3 * Math.sin((u - 0.66) * 37) * (1 - u) * 3 : 0) }) },   // 針のようにぐるっと回って止まる
+            'gg:clock':     { fx: 'note',  col: '#ff9f43', pose: u => { const k = u * 8, i = Math.floor(k); return { rot: Math.PI / 4 * (i + easeIO(Math.min(1, (k - i) * 2.5))) }; } },            // チクタク1周
+            'gg:phoenix':   { fx: 'flame', col: '#ff6a3d', pose: u => ({ dy: -0.2 * E(u), rot: 0.16 * Math.sin(u * Math.PI * 6) * E(u), grow: 0.1 * E(u) }) },   // はばたいて上がる
+            'gg:dolphin':   { fx: 'drop',  col: '#4aa8ff', pose: u => ({ dx: 0.2 * Math.sin(u * Math.PI * 2), dy: -0.2 * Math.abs(Math.sin(u * Math.PI * 2)), rot: 0.5 * Math.cos(u * Math.PI * 2) * E(u) }) },   // 波をとびこえる
+            'gg:chameleon': { fx: 'dots',  col: '#5fc27a', pose: u => ({ turn: Math.abs(Math.cos(easeIO(u) * Math.PI * 3)), dy: -0.08 * E(u) }) },   // コインのようにひっくり返る
+            'gg:indian':    { fx: 'note',  col: '#ff8a5c', pose: u => ({ ...jumpPose((u * 2) % 1, 0.13), rot: 0.2 * Math.sin(u * Math.PI * 4) }) },   // おどる
+            // カバラ
+            'kab:1':  { fx: 'star',  col: '#ff8fa3', pose: u => jumpPose(u, 0.24) },
+            'kab:2':  { fx: 'heart', col: '#5fb8f0', pose: u => ({ rot: 0.2 * Math.sin(u * Math.PI * 4) * E(u) }) },
+            'kab:3':  { fx: 'note',  col: '#ffb52e', pose: u => ({ ...jumpPose((u * 3) % 1, 0.09), rot: 0.18 * Math.sin(u * Math.PI * 6) }) },
+            'kab:4':  { fx: 'puff',  col: '#b59f86', pose: u => { const k = (u * 4) % 1; return { rot: u < 1 ? 0.13 * (k < 0.6 ? k / 0.6 : (1 - k) / 0.4) * E(Math.min(1, u)) : 0, dy: -0.03 * E(k) }; } },
+            'kab:5':  { fx: 'leaf',  col: '#3fc79c', pose: u => ({ mid: 1, rot: Math.PI * 2 * easeIO(u), dy: -0.16 * E(u), dx: 0.14 * Math.sin(u * Math.PI * 2) }) },
+            'kab:6':  { fx: 'heart', col: '#ff6fae', pose: u => ({ grow: 0.15 * Math.pow(Math.abs(Math.sin(u * Math.PI * 3)), 3) }) },
+            'kab:7':  { fx: 'spark', col: '#7d97ff', pose: u => ({ bend: 0.24 * Math.sin(u * Math.PI * 2), dx: 0.1 * Math.sin(u * Math.PI * 2) }) },
+            'kab:8':  { fx: 'flame', col: '#ff7a33', pose: u => ({ grow: 0.17 * E(u), dx: 0.015 * Math.sin(u * Math.PI * 20) * E(u) }) },
+            'kab:9':  { fx: 'spark', col: '#a889ff', pose: u => ({ dy: -0.16 * E(u), rot: 0.07 * Math.sin(u * Math.PI * 4) * E(u) }) },
+            'kab:11': { fx: 'wave',  col: '#b45cff', pose: u => ({ dx: 0.03 * Math.sin(u * Math.PI * 14) * E(u), dy: -0.07 * E(u) }) },
+            'kab:22': { fx: 'star',  col: '#f0b92e', pose: u => ({ grow: 0.13 * E(u), rot: 0.06 * Math.sin(u * Math.PI * 4) * E(u) }) },
+            'kab:33': { fx: 'heart', col: 'rainbow', pose: u => ({ dy: -0.14 * E(u), turn: Math.cos(easeIO(u) * Math.PI * 2) }) }
+        };
+        const RAINBOW = ['#ff595e', '#ff924c', '#ffca3a', '#8ac926', '#4d96ff', '#9b5de5'];
+        // 見せ場で飛び出す飾り。back＝キャラクターの後ろに描くとき
+        function drawFx(g, act, cx, cy, R, u, back) {
+            const col = k => act.col === 'rainbow' || act.fx === 'dots' ? RAINBOW[k % 6] : act.col, N = 9;
+            if (act.fx === 'orbit') {   // 土星の輪：後ろ半分は後ろに、前半分は前に
+                g.globalAlpha = E(u); g.strokeStyle = act.col; g.lineWidth = R * 0.055; g.lineCap = 'round';
+                g.beginPath(); g.ellipse(cx, cy, R * 1.12, R * 0.3, -0.2, back ? Math.PI : 0, back ? Math.PI * 2 : Math.PI); g.stroke();
+                const a = u * Math.PI * 6, front = Math.sin(a) > 0;
+                if (front !== back) { const x = Math.cos(a) * R * 1.12, y = Math.sin(a) * R * 0.3; drawStar(g, cx + x * 0.98 + y * 0.2, cy + y * 0.98 - x * 0.2, 5, R * 0.16, R * 0.07, '#ffd45e'); }
+                g.globalAlpha = 1; return;
+            }
+            if (back) return;
+            if (act.fx === 'wave') {   // 電波
+                for (let k = 0; k < 3; k++) { const v = (u * 2 + k / 3) % 1; g.globalAlpha = (1 - v) * E(u) * 0.8; g.strokeStyle = act.col; g.lineWidth = R * 0.05; g.beginPath(); g.arc(cx, cy, R * (0.65 + v * 0.7), 0, Math.PI * 2); g.stroke(); }
+                g.globalAlpha = 1; return;
+            }
+            for (let k = 0; k < N; k++) {
+                const v = (u - 0.12 - (k % 3) * 0.09) / 0.7; if (v <= 0 || v >= 1) continue;
+                const rise = act.fx === 'flame' || act.fx === 'heart' || act.fx === 'note' || act.fx === 'spark';
+                const a = k / N * Math.PI * 2 + 0.35, out = 1 - (1 - v) * (1 - v), side = ((k * 5) % N) / (N - 1) * 2 - 1;
+                let x, y;
+                if (rise) { x = cx + side * R * 0.95 + Math.sin(v * 6 + k) * R * 0.09; y = cy + R * (0.6 - v * 1.6); }                                   // 下から上へ
+                else if (act.fx === 'puff') { x = cx + side * R * (0.6 + out * 0.6); y = cy + R * (0.85 - out * 0.3); }                                    // 足もとの土けむり
+                else { x = cx + Math.cos(a) * R * (0.5 + out * 0.75); y = cy + Math.sin(a) * R * (0.45 + out * 0.65) + v * v * R * 0.25; }                 // まわりへ広がる
+                const z = R * (0.13 + (k % 3) * 0.03); g.globalAlpha = Math.min(1, v * 6, (1 - v) * 3);
+                g.save(); g.translate(x, y); g.fillStyle = g.strokeStyle = col(k);
+                if (act.fx === 'heart') drawHeart(g, 0, 0, z * 1.25, col(k));
+                else if (act.fx === 'star') { g.rotate(v * 3 + k); drawStar(g, 0, 0, 5, z, z * 0.45, col(k)); }
+                else if (act.fx === 'spark') drawStar(g, 0, 0, 4, z * (1 + 0.3 * Math.sin(v * 12)), z * 0.28, col(k));
+                else if (act.fx === 'flame') { const f = z * (1.25 - v * 0.6); g.beginPath(); g.moveTo(0, -f * 1.5); g.quadraticCurveTo(f * 1.1, 0, 0, f * 0.8); g.quadraticCurveTo(-f * 1.1, 0, 0, -f * 1.5); g.fill(); g.fillStyle = '#ffd45e'; g.beginPath(); g.arc(0, f * 0.2, f * 0.32, 0, Math.PI * 2); g.fill(); }
+                else if (act.fx === 'drop') { g.beginPath(); g.moveTo(0, -z * 1.2); g.quadraticCurveTo(z * 1.3, z * 0.8, 0, z * 0.8); g.quadraticCurveTo(-z * 1.3, z * 0.8, 0, -z * 1.2); g.fill(); }
+                else if (act.fx === 'leaf') { g.rotate(a + v * 4); g.beginPath(); g.moveTo(-z * 1.2, 0); g.quadraticCurveTo(0, -z, z * 1.2, 0); g.quadraticCurveTo(0, z, -z * 1.2, 0); g.fill(); }
+                else if (act.fx === 'bolt') { g.rotate(side * 0.4); g.beginPath(); g.moveTo(z * 0.3, -z * 1.3); g.lineTo(-z * 0.6, z * 0.2); g.lineTo(0, z * 0.2); g.lineTo(-z * 0.3, z * 1.3); g.lineTo(z * 0.7, -z * 0.25); g.lineTo(z * 0.05, -z * 0.25); g.closePath(); g.fill(); }
+                else if (act.fx === 'note') { g.lineWidth = z * 0.26; g.beginPath(); g.ellipse(0, z * 0.7, z * 0.5, z * 0.38, -0.3, 0, Math.PI * 2); g.fill(); g.beginPath(); g.moveTo(z * 0.4, z * 0.6); g.lineTo(z * 0.4, -z * 0.9); g.quadraticCurveTo(z * 1.1, -z * 0.6, z * 0.9, 0); g.stroke(); }
+                else { g.beginPath(); g.arc(0, 0, z * (act.fx === 'puff' ? 0.6 + v * 0.8 : 0.6), 0, Math.PI * 2); g.fill(); }
+                g.restore();
+            }
+            g.globalAlpha = 1;
+        }
+        // キャラクターの絵を1枚に描いておく（しならせるときに、細い横の帯に分けて使う）
+        function actorSprite(a) {
+            if (a.sprite) return a.sprite;
+            const S = a.size, c = document.createElement('canvas'), up = Math.ceil(S * 1.4); c.width = Math.ceil(S * 1.7); c.height = up + Math.ceil(S * 0.7);
+            const q = c.getContext('2d'); q.translate(c.width / 2 - a.x, up - a.y); a.draw(q);
+            return a.sprite = { c, up };
+        }
         function drawMotion(g, m, sec) {
-            g.setTransform(1,0,0,1,0,0); g.drawImage(m.base, 0, 0);
-            m.actors.forEach((a, i) => {
+            const t = sec % MOTION_LOOP, W = m.base.width, H = m.base.height, T = Math.PI * 2;
+            g.setTransform(1,0,0,1,0,0); g.globalAlpha = 1; g.drawImage(m.base, 0, 0);
+            // ふちを回る流れ星と、題名のまわりのきらめき
+            const w = W - 44, h = H - 44, per = 2 * (w + h);
+            for (let k = 14; k >= 0; k--) {
+                let d = ((t / MOTION_LOOP * per - k * 9) % per + per) % per, x, y;
+                if (d < w) { x = d; y = 0; } else if (d < w + h) { x = w; y = d - w; } else if (d < 2 * w + h) { x = 2 * w + h - d; y = h; } else { x = 0; y = per - d; }
+                g.globalAlpha = 1 - k / 15; if (k) { g.fillStyle = '#ffd45e'; g.beginPath(); g.arc(22 + x, 22 + y, 4 * (1 - k / 15), 0, T); g.fill(); } else drawStar(g, 22 + x, 22 + y, 5, 11, 5, '#ffc02e');
+            }
+            [[-235,52],[-190,98],[-262,122],[235,52],[190,98],[262,122]].forEach(([x, y], k) => {
+                const v = Math.max(0, Math.sin((t / 2.5 + k * 0.37) * T)); if (!v) return;
+                g.globalAlpha = v; drawStar(g, W / 2 + x, y, 4, 5 + 8 * v, 2 + v, k % 2 ? '#c77dff' : '#ffcf3f');
+            });
+            g.globalAlpha = 1;
+            const stars = m.actors.filter(a => a.move !== 'still'), n = stars.length;
+            const fin = (t - 8.5) / 1.2, finale = fin > 0 && fin < 1;   // 最後に全員でジャンプ
+            m.actors.forEach(a => {
                 if (a.move === 'still') { g.setTransform(a.tf); a.draw(g); return; }
-                const p = ((sec / MOTION_LOOP + i * 0.17) % 1) * Math.PI * 2, s = Math.sin(p), c = Math.cos(2 * p);
-                let dy = 0, lean = 0, rot = 0, sy = 1;
-                if (a.move === 'hop') { const u = Math.abs(s); dy = -u * a.size * 0.07; sy = 1 - 0.05 * (1 - u) * (1 - u); rot = s * 0.03; }   // ぴょんぴょん
-                else if (a.move === 'float') { dy = (s - 1) * a.size * 0.022; rot = Math.cos(p) * 0.04; }                        // ふわふわ
-                else if (a.move === 'swing') { rot = s * 0.07; }                                                                // ゆらゆら（メダル）
-                else { lean = s * 0.06; sy = 1 + c * 0.012; }                                                                    // 足もとはそのままで、体をゆらす
-                g.setTransform(a.tf); g.translate(a.x, a.y + dy); g.rotate(rot); g.transform(1, 0, -lean, 1, 0, 0); g.scale(1 / Math.sqrt(sy), sy); g.translate(-a.x, -a.y);
-                a.draw(g);
+                const i = stars.indexOf(a), S = a.size, medal = a.move.startsWith('gg:'), act = MOTION_ACT[a.move] || MOTION_ACT['kab:1'];
+                const u = (t - 0.4 - i * 7.6 / n) / 1.6, on = u > 0 && u < 1;
+                const p = t / 2 * T + i * 1.1, q = { dx: 0, dy: 0, rot: 0, sy: 1, grow: 0, bend: 0, turn: 1, ...(on ? act.pose(u) : finale ? jumpPose(fin, 0.13) : {}) };
+                const cx = a.x, cy = medal ? a.y : a.y - S * 0.5, R = S * (medal ? 0.56 : 0.6);
+                g.setTransform(a.tf);
+                if (on) {   // 後ろの光
+                    const c0 = act.col === 'rainbow' ? '#ffb3e6' : act.col, gl = g.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 1.25);
+                    gl.addColorStop(0, c0 + '88'); gl.addColorStop(1, c0 + '00'); g.globalAlpha = E(u); g.fillStyle = gl; g.beginPath(); g.arc(cx, cy, R * 1.25, 0, T); g.fill(); g.globalAlpha = 1;
+                    drawFx(g, act, cx, cy, R, u, true);
+                }
+                // いつもの動き：息をする・足もとはそのままで上のほうほど大きくしなる
+                const breath = 1 + 0.015 * Math.sin(p * 2), sy = q.sy * breath * (1 + q.grow), sx = q.turn * (1 + q.grow) / Math.sqrt(q.sy * breath);
+                const py = q.mid ? S * 0.5 : 0, sp = actorSprite(a);
+                g.save(); g.translate(a.x + q.dx * S, a.y - py + q.dy * S); g.rotate(q.rot + (medal ? 0.06 * Math.sin(p) : 0)); g.scale(Math.abs(sx) < 0.03 ? 0.03 : sx, sy); g.translate(0, py);
+                if (medal) g.drawImage(sp.c, -sp.c.width / 2, -sp.up);
+                else {
+                    const B = 3;
+                    for (let y = 0; y < sp.c.height; y += B) {
+                        const hh = Math.max(0, (sp.up - y) / S), off = S * Math.pow(hh, 1.5) * (0.035 * Math.sin(p - hh * 1.6) + q.bend * (1 - 0.25 * hh)), bh = Math.min(B + 1, sp.c.height - y);
+                        g.drawImage(sp.c, 0, y, sp.c.width, bh, -sp.c.width / 2 + off, y - sp.up, sp.c.width, bh);
+                    }
+                }
+                g.restore();
+                if (on) drawFx(g, act, cx, cy, R, u, false);
+                else if (finale) drawFx(g, { fx: 'star', col: 'rainbow' }, cx, cy, R, fin, false);
             });
             g.setTransform(1,0,0,1,0,0);
         }
@@ -3209,8 +3324,6 @@
         // カバラのキャラクターの絵（img/kab-N.png。12人の絵から切り出したもの）。読みこめていないときは、前の描き方で描く
         const KAB_IMG = {};
         [1,2,3,4,5,6,7,8,9,11,22,33].forEach(n=>{ const im=new Image(); im.src='img/kab-'+n+'.png'; KAB_IMG[n]=im; });
-        // 動く絵での動き方：hop＝ぴょんぴょん / sway＝体をゆらす / float＝ふわふわ
-        const KAB_MOVE = { 1:'hop', 2:'sway', 3:'hop', 4:'sway', 5:'hop', 6:'float', 7:'sway', 8:'hop', 9:'float', 11:'float', 22:'sway', 33:'float' };
         function drawMascot(ctx,cx,cy,r,num,color){
             const kim=KAB_IMG[num];
             if(kim && kim.complete && kim.naturalWidth){
@@ -3386,7 +3499,7 @@
                             roundRectPath(ctx, ix-24, ry-12, 48, 24, 12); ctx.fillStyle=i?'#5a6b8c':'#af52de'; ctx.fill();
                             ctx.fillStyle='#fff'; ctx.font='bold 15px sans-serif'; ctx.textAlign='center'; ctx.fillText(i?'裏':'表', ix, ry+5);
                         }
-                        actor('sway', ix, ry-14+lab+h, h, c=>c.drawImage(im, ix-w/2, ry-14+lab, w, h));
+                        actor('six:'+ks[i].split(':')[0].slice(0,-1), ix, ry-14+lab+h, h, c=>c.drawImage(im, ix-w/2, ry-14+lab, w, h));
                         const kb=ks[i].split(':')[0], kw=STAR_WORD[kb.slice(0,-1)], isP=kb.slice(-1)==='+', tx=cx-57+blockShift, c=ry-14+lab+h/2;
                         if(kw && wide) wordsWide(c, (i?item.subStar:item.star).replace(/[(（].*/,''), kw.w, isP?'＋のタイプ':'－のタイプ', isP?kw.p:kw.m);
                         else if(kw){
@@ -3423,7 +3536,7 @@
                     secHead('五星三心占い', '#b8860b');
                     if(!noIllust){   // 五星三心の絵（紺の丸の中に金・銀で）
                         const mx=wide?166:cx-135+blockShift, my=y+(wide?62:38), mr=wide?78:52, bd=wide?57:38, br=wide?22:17, mg=ctx.createRadialGradient(mx,my-14,6,mx,my,mr);   // 絵は左に寄せて、右に一言
-                        actor('swing', mx, my, mr*2, ctx=>{
+                        actor('gg:'+gg.base, mx, my, mr*2, ctx=>{
                         mg.addColorStop(0,'#3d2566'); mg.addColorStop(1,'#1a0e2e');
                         ctx.beginPath(); ctx.arc(mx,my,mr,0,Math.PI*2); ctx.fillStyle=mg; ctx.fill();
                         ctx.lineWidth=3; ctx.strokeStyle=gg.isGold?'#d4af37':'#aab4c8'; ctx.stroke();
@@ -3456,7 +3569,7 @@
                 const rowH=Math.max(196, Math.min(290, (leftY-colTop-80)/3));
                 function blockWide(labelJp, sub, num, info, big, ch){
                     const r=big?74:68, mx=166, my=y+rowH/2+r*0.18, tx=286, tw=W-62-tx, c=y+rowH/2;
-                    actor(KAB_MOVE[num]||'hop', mx, my+r*1.1, r*2.5, c=>drawMascot(c, mx, my, r, num, ch[1]));
+                    actor('kab:'+num, mx, my+r*1.1, r*2.5, c=>drawMascot(c, mx, my, r, num, ch[1]));
                     actor('still', 0, 0, 0, ctx=>{   // 番号の丸（動くキャラクターの上に重ねる）
                     ctx.beginPath(); ctx.arc(mx+r*0.92, my-r*0.92, 19, 0, Math.PI*2); ctx.fillStyle='#fff'; ctx.fill();
                     ctx.lineWidth=2; ctx.strokeStyle=ch[1]; ctx.stroke();
@@ -3485,7 +3598,7 @@
                         y += big?26:20;
                     } else {
                         y += Math.round(r*(1.3 + (KAB_TOP[num]||0.3))) + 10;   // 頭の上の飾りの高さの分だけ、上の文字との間をあける
-                        const my=y; actor(KAB_MOVE[num]||'hop', cx, my+r*1.1, r*2.5, c=>drawMascot(c, cx, my, r, num, ch[1]));
+                        const my=y; actor('kab:'+num, cx, my+r*1.1, r*2.5, c=>drawMascot(c, cx, my, r, num, ch[1]));
                         actor('still', 0, 0, 0, ctx=>{
                         ctx.fillStyle=ch[1]; ctx.font=`bold ${big?22:18}px sans-serif`; ctx.textAlign='center';
                         ctx.beginPath(); ctx.arc(cx+r*0.78, my-r*0.78, big?20:16, 0, Math.PI*2); ctx.fillStyle='#fff'; ctx.fill();
