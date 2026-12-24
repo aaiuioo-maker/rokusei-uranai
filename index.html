@@ -1429,6 +1429,7 @@
             <img id="exportedImage">
             <canvas id="imgMotion" aria-hidden="true"></canvas>
             <button id="imgSaveBtn" style="display:none; width:100%; padding:12px; margin:8px 0; border:none; border-radius:10px; background:linear-gradient(135deg,#a855f7,#7b2fbf); color:#fff; font-weight:bold; font-size:15px;" onclick="saveShownImage()">📥 この人を画像で保存</button>
+            <button id="imgGifBtn" style="display:none; width:100%; padding:12px; margin:0 0 8px; border:none; border-radius:10px; background:linear-gradient(135deg,#ff9f43,#e0558a); color:#fff; font-weight:bold; font-size:15px;" onclick="saveMotionGif()">🎞️ 動く絵をGIFで保存</button>
             <button style="width:100%; padding:10px; border:none; border-radius:10px; background:#f2f2f7;" onclick="closeImageModal()">閉じる</button>
         </div>
     </div>
@@ -2277,6 +2278,7 @@
                 b.style.background = sel ? '#7b2fbf' : '#fff'; b.style.color = sel ? '#fff' : '#7b2fbf'; b.style.border = '2px solid #7b2fbf';
             });
             if (!pick) stopMotion();
+            $('imgGifBtn').style.display = pick && motion ? 'block' : 'none';
             $('imgSaveBtn').textContent = '📥 この人を画像で保存' + (pick ? (imgWide ? '（横長）' : '（縦型）') : '');
             let pos = '';
             if (on && typeof window.detailOrder === 'function') {
@@ -2296,14 +2298,17 @@
             } catch (e) { if (e && e.name === 'AbortError') return; }
             const a = document.createElement('a'); a.href = src; a.download = name; document.body.appendChild(a); a.click(); a.remove();
         }
-        // ===== キャラクターが動く絵 =====
-        // 画像を「動かない部分（base）」と「キャラクター（actors）」に分けて、キャラクターだけ少しずつ動かして重ねる
-        const MOTION_LOOP = 10;   // 10秒でひとまわり。1人ずつ順番に「見せ場」が来て、最後に全員でジャンプする。くり返してもつながる
-        let motion = null, motionRaf = 0;
+        // ===== キャラクターが動く絵と、GIFの保存 =====
+        // 画像を「動かない部分（base）」と「キャラクター（actors）」に分けて、キャラクターだけ動かして重ねる
+        const MOTION_LOOP = 4;   // 4秒でひとまわり。カバラのキャラクターは性格に合った動きをくり返し、六星・五星三心は飾りだけが出る。GIFもこの長さで、切れ目なくつながる
+        let motion = null, motionRaf = 0, gifJob = null, gifFile = null;
         function stopMotion() {
-            cancelAnimationFrame(motionRaf); motion = null;
+            cancelAnimationFrame(motionRaf); motion = null; gifFile = null;
+            if (gifJob) { gifJob.cancelled = true; gifJob = null; }
             document.getElementById('imgMotion').style.display = 'none';
+            resetGifBtn();
         }
+        function resetGifBtn() { const b = document.getElementById('imgGifBtn'); b.disabled = false; b.style.opacity = ''; b.textContent = '🎞️ 動く絵をGIFで保存' + (imgWide ? '（横長）' : '（縦型）'); }
         function startMotion(base, actors) {
             stopMotion();
             const cv = document.getElementById('imgMotion'), img = document.getElementById('exportedImage');
@@ -2319,7 +2324,7 @@
                 }
             })();
         }
-        // 見せ場の動き。u＝見せ場の中の進みぐあい（0〜1）。dx・dy・grow は体の大きさを1とした値、mid＝体の真ん中を中心に回す
+        // 動きの部品。dx・dy・grow は体の大きさを1とした値、mid＝体の真ん中を中心に回す
         const easeIO = u => u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u);
         function jumpPose(u, height) {   // しゃがむ → とぶ → 着地でつぶれる
             if (u < 0.2) { const k = Math.sin(u / 0.2 * Math.PI / 2); return { sy: 1 - 0.14 * k }; }
@@ -2327,47 +2332,47 @@
             const k = (u - 0.72) / 0.28; return { sy: 1 - 0.14 * Math.cos(k * Math.PI * 2.5) * (1 - k) };
         }
         const E = u => Math.sin(u * Math.PI);   // はじめと終わりが0の山
+        const part = (v, a, b) => Math.max(0, Math.min(1, (v - a) / (b - a)));                      // a〜b のあいだに 0→1
+        const hold = (v, a, b, c, d) => easeIO(part(v, a, b)) - easeIO(part(v, c, d));              // a〜b で上がり、そのまま待って、c〜d でもどる
+        const hop = (v, a, b, h) => v > a && v < b ? jumpPose((v - a) / (b - a), h) : {};           // a〜b のあいだに1回とぶ
+        const spin = (v, a, b, n) => Math.cos(easeIO(part(v, a, b)) * Math.PI * 2 * n);             // a〜b のあいだに n 回まわる
+        const step = (v, n, lean, up) => {                                                          // n 歩、右・左と足をふみしめる
+            const k = (v * n) % 1, s = Math.floor(v * n) % 2 ? 1 : -1;
+            return { rot: s * lean * E(part(k, 0, 0.6)), dy: -up * E(part(k, 0, 0.5)), sy: 1 - 0.09 * E(part(k, 0.5, 0.85)) };
+        };
+        // 性格に合わせた動き。v＝ひとまわりの中の進みぐあい（0〜1。はじめと終わりは同じ形）、at＝飾りが出る時間（はじめ, 長さ）
         const MOTION_ACT = {
-            // 六星
-            'six:saturn':  { fx: 'orbit', col: '#c79a4b', pose: u => jumpPose((u * 2) % 1, 0.09) },                                       // どっしり2回ふみしめる＋土星の輪
-            'six:venus':   { fx: 'star',  col: '#ffcf3f', pose: u => ({ turn: Math.cos(easeIO(u) * Math.PI * 4), dy: -0.05 * E(u) }) },    // くるくる回る
-            'six:mars':    { fx: 'flame', col: '#ff6a3d', pose: u => jumpPose(u, 0.22) },                                                 // 大ジャンプ
-            'six:jupiter': { fx: 'leaf',  col: '#58b957', pose: u => ({ grow: 0.13 * E(u), bend: 0.12 * Math.sin(u * Math.PI * 4) * E(u) }) },   // 木のようにのびる
-            'six:mercury': { fx: 'drop',  col: '#4aa8ff', pose: u => ({ bend: 0.3 * Math.sin(u * Math.PI * 4) * E(u), dy: -0.03 * E(u) }) },     // 水のようにゆれる
-            'six:uranus':  { fx: 'bolt',  col: '#9a6bff', pose: u => ({ ...jumpPose(u, 0.15), dx: 0.025 * Math.sin(u * Math.PI * 16) * E(u) }) },  // ビビッとはねる
-            // 五星三心
-            'gg:compass':   { fx: 'star',  col: '#ffcf3f', pose: u => ({ rot: Math.PI * 2 * easeIO(Math.min(1, u * 1.5)) + (u > 0.66 ? 0.3 * Math.sin((u - 0.66) * 37) * (1 - u) * 3 : 0) }) },   // 針のようにぐるっと回って止まる
-            'gg:clock':     { fx: 'note',  col: '#ff9f43', pose: u => { const k = u * 8, i = Math.floor(k); return { rot: Math.PI / 4 * (i + easeIO(Math.min(1, (k - i) * 2.5))) }; } },            // チクタク1周
-            'gg:phoenix':   { fx: 'flame', col: '#ff6a3d', pose: u => ({ dy: -0.2 * E(u), rot: 0.16 * Math.sin(u * Math.PI * 6) * E(u), grow: 0.1 * E(u) }) },   // はばたいて上がる
-            'gg:dolphin':   { fx: 'drop',  col: '#4aa8ff', pose: u => ({ dx: 0.2 * Math.sin(u * Math.PI * 2), dy: -0.2 * Math.abs(Math.sin(u * Math.PI * 2)), rot: 0.5 * Math.cos(u * Math.PI * 2) * E(u) }) },   // 波をとびこえる
-            'gg:chameleon': { fx: 'dots',  col: '#5fc27a', pose: u => ({ turn: Math.abs(Math.cos(easeIO(u) * Math.PI * 3)), dy: -0.08 * E(u) }) },   // コインのようにひっくり返る
-            'gg:indian':    { fx: 'note',  col: '#ff8a5c', pose: u => ({ ...jumpPose((u * 2) % 1, 0.13), rot: 0.2 * Math.sin(u * Math.PI * 4) }) },   // おどる
+            // 六星・五星三心：人とキャラクターは動かさないで、飾りだけがふわっと出る（pose なし）
+            'six:saturn':  { fx: 'puff',  col: '#c79a4b', at: [0.02, 0.96] },   // 足もとに丸い土けむり
+            'six:venus':   { fx: 'star',  col: '#ffcf3f', at: [0.02, 0.96] },
+            'six:mars':    { fx: 'flame', col: '#ff6a3d', at: [0.02, 0.96] },
+            'six:uranus':  { fx: 'spark', col: '#9a6bff', at: [0.02, 0.96] },
+            'six:jupiter': { fx: 'leaf',  col: '#58b957', at: [0.02, 0.96] },
+            'six:mercury': { fx: 'drop',  col: '#4aa8ff', at: [0.02, 0.96] },
+            'gg:compass':   { fx: 'star',  col: '#ffcf3f', at: [0.02, 0.96] },
+            'gg:clock':     { fx: 'heart', col: '#ff7f8a', at: [0.02, 0.96] },
+            'gg:phoenix':   { fx: 'flame', col: '#ff6a3d', at: [0.02, 0.96] },
+            'gg:dolphin':   { fx: 'drop',  col: '#4aa8ff', at: [0.02, 0.96] },
+            'gg:chameleon': { fx: 'dots',  col: '#5fc27a', at: [0.02, 0.96] },
+            'gg:indian':    { fx: 'note',  col: '#ff8a5c', at: [0.02, 0.96] },
             // カバラ
-            'kab:1':  { fx: 'star',  col: '#ff8fa3', pose: u => jumpPose(u, 0.24) },
-            'kab:2':  { fx: 'heart', col: '#5fb8f0', pose: u => ({ rot: 0.2 * Math.sin(u * Math.PI * 4) * E(u) }) },
-            'kab:3':  { fx: 'note',  col: '#ffb52e', pose: u => ({ ...jumpPose((u * 3) % 1, 0.09), rot: 0.18 * Math.sin(u * Math.PI * 6) }) },
-            'kab:4':  { fx: 'puff',  col: '#b59f86', pose: u => { const k = (u * 4) % 1; return { rot: u < 1 ? 0.13 * (k < 0.6 ? k / 0.6 : (1 - k) / 0.4) * E(Math.min(1, u)) : 0, dy: -0.03 * E(k) }; } },
-            'kab:5':  { fx: 'leaf',  col: '#3fc79c', pose: u => ({ mid: 1, rot: Math.PI * 2 * easeIO(u), dy: -0.16 * E(u), dx: 0.14 * Math.sin(u * Math.PI * 2) }) },
-            'kab:6':  { fx: 'heart', col: '#ff6fae', pose: u => ({ grow: 0.15 * Math.pow(Math.abs(Math.sin(u * Math.PI * 3)), 3) }) },
-            'kab:7':  { fx: 'spark', col: '#7d97ff', pose: u => ({ bend: 0.24 * Math.sin(u * Math.PI * 2), dx: 0.1 * Math.sin(u * Math.PI * 2) }) },
-            'kab:8':  { fx: 'flame', col: '#ff7a33', pose: u => ({ grow: 0.17 * E(u), dx: 0.015 * Math.sin(u * Math.PI * 20) * E(u) }) },
-            'kab:9':  { fx: 'spark', col: '#a889ff', pose: u => ({ dy: -0.16 * E(u), rot: 0.07 * Math.sin(u * Math.PI * 4) * E(u) }) },
-            'kab:11': { fx: 'wave',  col: '#b45cff', pose: u => ({ dx: 0.03 * Math.sin(u * Math.PI * 14) * E(u), dy: -0.07 * E(u) }) },
-            'kab:22': { fx: 'star',  col: '#f0b92e', pose: u => ({ grow: 0.13 * E(u), rot: 0.06 * Math.sin(u * Math.PI * 4) * E(u) }) },
-            'kab:33': { fx: 'heart', col: 'rainbow', pose: u => ({ dy: -0.14 * E(u), turn: Math.cos(easeIO(u) * Math.PI * 2) }) }
+            'kab:1':  { fx: 'star',  col: '#ff8fa3', at: [0.2, 0.6],   pose: v => ({ ...hop(v, 0.05, 0.45, 0.26), grow: 0.13 * hold(v, 0.52, 0.64, 0.82, 0.96) }) },   // 先頭に立つ：大きくとんで、どんと前に出る
+            'kab:2':  { fx: 'heart', col: '#5fb8f0', at: [0.1, 0.8],   pose: v => ({ rot: 0.17 * (hold(v, 0.02, 0.18, 0.32, 0.48) - hold(v, 0.52, 0.68, 0.82, 0.98)) }) },   // 人によりそう：右の人にも左の人にも、そっとよりそう
+            'kab:3':  { fx: 'note',  col: '#ffb52e', at: [0.05, 0.9],  pose: v => ({ ...jumpPose((v * 5) % 1, 0.11), rot: 0.16 * Math.sin(v * Math.PI * 10) }) },   // 楽しむ子ども：ぴょんぴょんはしゃぐ
+            'kab:4':  { fx: 'puff',  col: '#b59f86', at: [0.1, 0.8],   pose: v => step(v, 6, 0.06, 0.05) },   // きちょうめん：同じ調子で、いち、に、いち、に
+            'kab:5':  { fx: 'leaf',  col: '#3fc79c', at: [0.15, 0.7],  pose: v => ({ mid: 1, rot: Math.PI * 2 * easeIO(part(v, 0.15, 0.6)), dy: -0.17 * E(part(v, 0.1, 0.65)), dx: 0.12 * Math.sin(v * Math.PI * 2) }) },   // 自由な冒険家：宙返りしながら飛びまわる
+            'kab:6':  { fx: 'heart', col: '#ff6fae', at: [0.05, 0.9],  pose: v => { const k = (v * 4) % 1; return { grow: 0.13 * E(part(k, 0, 0.35)) + 0.08 * E(part(k, 0.35, 0.65)) }; } },   // 愛情深い：心臓みたいに、どきん、どきん
+            'kab:7':  { fx: 'spark', col: '#7d97ff', at: [0.62, 0.36], pose: v => ({ bend: 0.2 * hold(v, 0.03, 0.22, 0.5, 0.6), ...hop(v, 0.64, 0.92, 0.13) }) },   // 考える人：じっと考えて、ひらめく
+            'kab:8':  { fx: 'flame', col: '#ff7a33', at: [0.4, 0.55],  pose: v => ({ sy: 1 - 0.14 * hold(v, 0.02, 0.2, 0.38, 0.45), grow: 0.19 * hold(v, 0.38, 0.47, 0.76, 0.95), dx: 0.015 * Math.sin(v * Math.PI * 40) * hold(v, 0.05, 0.2, 0.38, 0.45) }) },   // パワフル：力をためて、どーん
+            'kab:9':  { fx: 'spark', col: '#a889ff', at: [0.1, 0.8],   pose: v => ({ dy: -0.08 * (1 - Math.cos(v * Math.PI * 2)), rot: 0.05 * Math.sin(v * Math.PI * 4) }) },   // 思いやりの賢者：ゆったり、ふんわりうかぶ
+            'kab:11': { fx: 'wave',  col: '#b45cff', at: [0.35, 0.6],  pose: v => ({ dx: 0.03 * Math.sin(v * Math.PI * 36) * E(part(v, 0.33, 0.6)), dy: -0.12 * hold(v, 0.38, 0.55, 0.75, 0.95) }) },   // 直感を伝える：ぴぴっと受けとって、うき上がる
+            'kab:22': { fx: 'star',  col: '#f0b92e', at: [0.45, 0.5],  pose: v => ({ grow: 0.06 * (easeIO(part(v, 0.05, 0.14)) + easeIO(part(v, 0.24, 0.33)) + easeIO(part(v, 0.43, 0.52))) - 0.18 * easeIO(part(v, 0.8, 0.97)) }) },   // 大きなものを築く：一段、二段、三段と大きくなる
+            'kab:33': { fx: 'heart', col: 'rainbow', at: [0.05, 0.9],  pose: v => ({ dy: -0.08 * (1 - Math.cos(v * Math.PI * 2)), turn: spin(v, 0.2, 0.75, 1), grow: 0.07 * E(v) }) }   // 宇宙の愛：うかんで回りながら、愛をふりまく
         };
         const RAINBOW = ['#ff595e', '#ff924c', '#ffca3a', '#8ac926', '#4d96ff', '#9b5de5'];
-        // 見せ場で飛び出す飾り。back＝キャラクターの後ろに描くとき
-        function drawFx(g, act, cx, cy, R, u, back) {
+        // まわりに飛び出す飾り。u＝飾りの進みぐあい（0〜1）
+        function drawFx(g, act, cx, cy, R, u) {
             const col = k => act.col === 'rainbow' || act.fx === 'dots' ? RAINBOW[k % 6] : act.col, N = 9;
-            if (act.fx === 'orbit') {   // 土星の輪：後ろ半分は後ろに、前半分は前に
-                g.globalAlpha = E(u); g.strokeStyle = act.col; g.lineWidth = R * 0.055; g.lineCap = 'round';
-                g.beginPath(); g.ellipse(cx, cy, R * 1.12, R * 0.3, -0.2, back ? Math.PI : 0, back ? Math.PI * 2 : Math.PI); g.stroke();
-                const a = u * Math.PI * 6, front = Math.sin(a) > 0;
-                if (front !== back) { const x = Math.cos(a) * R * 1.12, y = Math.sin(a) * R * 0.3; drawStar(g, cx + x * 0.98 + y * 0.2, cy + y * 0.98 - x * 0.2, 5, R * 0.16, R * 0.07, '#ffd45e'); }
-                g.globalAlpha = 1; return;
-            }
-            if (back) return;
             if (act.fx === 'wave') {   // 電波
                 for (let k = 0; k < 3; k++) { const v = (u * 2 + k / 3) % 1; g.globalAlpha = (1 - v) * E(u) * 0.8; g.strokeStyle = act.col; g.lineWidth = R * 0.05; g.beginPath(); g.arc(cx, cy, R * (0.65 + v * 0.7), 0, Math.PI * 2); g.stroke(); }
                 g.globalAlpha = 1; return;
@@ -2378,8 +2383,9 @@
                 const a = k / N * Math.PI * 2 + 0.35, out = 1 - (1 - v) * (1 - v), side = ((k * 5) % N) / (N - 1) * 2 - 1;
                 let x, y;
                 if (rise) { x = cx + side * R * 0.95 + Math.sin(v * 6 + k) * R * 0.09; y = cy + R * (0.6 - v * 1.6); }                                   // 下から上へ
-                else if (act.fx === 'puff') { x = cx + side * R * (0.6 + out * 0.6); y = cy + R * (0.85 - out * 0.3); }                                    // 足もとの土けむり
+                else if (act.fx === 'puff') { x = cx + side * R * (0.5 + out * 0.3); y = cy + R * (0.85 - out * 0.12); }                                    // 足もとの土けむり
                 else { x = cx + Math.cos(a) * R * (0.5 + out * 0.75); y = cy + Math.sin(a) * R * (0.45 + out * 0.65) + v * v * R * 0.25; }                 // まわりへ広がる
+                if (!act.pose) x = cx + (x - cx) * 0.75;   // 右の文字にかからないように、横をせまくする
                 const z = R * (0.13 + (k % 3) * 0.03); g.globalAlpha = Math.min(1, v * 6, (1 - v) * 3);
                 g.save(); g.translate(x, y); g.fillStyle = g.strokeStyle = col(k);
                 if (act.fx === 'heart') drawHeart(g, 0, 0, z * 1.25, col(k));
@@ -2390,7 +2396,7 @@
                 else if (act.fx === 'leaf') { g.rotate(a + v * 4); g.beginPath(); g.moveTo(-z * 1.2, 0); g.quadraticCurveTo(0, -z, z * 1.2, 0); g.quadraticCurveTo(0, z, -z * 1.2, 0); g.fill(); }
                 else if (act.fx === 'bolt') { g.rotate(side * 0.4); g.beginPath(); g.moveTo(z * 0.3, -z * 1.3); g.lineTo(-z * 0.6, z * 0.2); g.lineTo(0, z * 0.2); g.lineTo(-z * 0.3, z * 1.3); g.lineTo(z * 0.7, -z * 0.25); g.lineTo(z * 0.05, -z * 0.25); g.closePath(); g.fill(); }
                 else if (act.fx === 'note') { g.lineWidth = z * 0.26; g.beginPath(); g.ellipse(0, z * 0.7, z * 0.5, z * 0.38, -0.3, 0, Math.PI * 2); g.fill(); g.beginPath(); g.moveTo(z * 0.4, z * 0.6); g.lineTo(z * 0.4, -z * 0.9); g.quadraticCurveTo(z * 1.1, -z * 0.6, z * 0.9, 0); g.stroke(); }
-                else { g.beginPath(); g.arc(0, 0, z * (act.fx === 'puff' ? 0.6 + v * 0.8 : 0.6), 0, Math.PI * 2); g.fill(); }
+                else { g.beginPath(); g.arc(0, 0, z * (act.fx === 'puff' ? 0.35 + v * 0.35 : 0.6), 0, Math.PI * 2); g.fill(); }
                 g.restore();
             }
             g.globalAlpha = 1;
@@ -2407,47 +2413,146 @@
             g.setTransform(1,0,0,1,0,0); g.globalAlpha = 1; g.drawImage(m.base, 0, 0);
             // ふちを回る流れ星と、題名のまわりのきらめき
             const w = W - 44, h = H - 44, per = 2 * (w + h);
-            for (let k = 14; k >= 0; k--) {
-                let d = ((t / MOTION_LOOP * per - k * 9) % per + per) % per, x, y;
+            for (let n = 0; n < 2; n++) for (let k = 14; k >= 0; k--) {   // 2つの星が半周ずつ回るので、ひとまわりでつながる
+                let d = (((t / MOTION_LOOP + n) / 2 * per - k * 9) % per + per) % per, x, y;
                 if (d < w) { x = d; y = 0; } else if (d < w + h) { x = w; y = d - w; } else if (d < 2 * w + h) { x = 2 * w + h - d; y = h; } else { x = 0; y = per - d; }
                 g.globalAlpha = 1 - k / 15; if (k) { g.fillStyle = '#ffd45e'; g.beginPath(); g.arc(22 + x, 22 + y, 4 * (1 - k / 15), 0, T); g.fill(); } else drawStar(g, 22 + x, 22 + y, 5, 11, 5, '#ffc02e');
             }
             [[-235,52],[-190,98],[-262,122],[235,52],[190,98],[262,122]].forEach(([x, y], k) => {
-                const v = Math.max(0, Math.sin((t / 2.5 + k * 0.37) * T)); if (!v) return;
+                const v = Math.max(0, Math.sin((t / 2 + k * 0.37) * T)); if (!v) return;
                 g.globalAlpha = v; drawStar(g, W / 2 + x, y, 4, 5 + 8 * v, 2 + v, k % 2 ? '#c77dff' : '#ffcf3f');
             });
             g.globalAlpha = 1;
-            const stars = m.actors.filter(a => a.move !== 'still'), n = stars.length;
-            const fin = (t - 8.5) / 1.2, finale = fin > 0 && fin < 1;   // 最後に全員でジャンプ
+            const stars = m.actors.filter(a => a.move !== 'still');
             m.actors.forEach(a => {
                 if (a.move === 'still') { g.setTransform(a.tf); a.draw(g); return; }
                 const i = stars.indexOf(a), S = a.size, medal = a.move.startsWith('gg:'), act = MOTION_ACT[a.move] || MOTION_ACT['kab:1'];
-                const u = (t - 0.4 - i * 7.6 / n) / 1.6, on = u > 0 && u < 1;
-                const p = t / 2 * T + i * 1.1, q = { dx: 0, dy: 0, rot: 0, sy: 1, grow: 0, bend: 0, turn: 1, ...(on ? act.pose(u) : finale ? jumpPose(fin, 0.13) : {}) };
+                const v = (t / MOTION_LOOP + i * 0.17) % 1, u = (v - act.at[0]) / act.at[1], on = u > 0 && u < 1;   // 少しずつずらして、いっせいに同じ動きにならないように
+                const q = { dx: 0, dy: 0, rot: 0, sy: 1, grow: 0, bend: 0, turn: 1, ...(act.pose ? act.pose(v) : {}) };
                 const cx = a.x, cy = medal ? a.y : a.y - S * 0.5, R = S * (medal ? 0.56 : 0.6);
                 g.setTransform(a.tf);
-                if (on) {   // 後ろの光
-                    const c0 = act.col === 'rainbow' ? '#ffb3e6' : act.col, gl = g.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 1.25);
-                    gl.addColorStop(0, c0 + '88'); gl.addColorStop(1, c0 + '00'); g.globalAlpha = E(u); g.fillStyle = gl; g.beginPath(); g.arc(cx, cy, R * 1.25, 0, T); g.fill(); g.globalAlpha = 1;
-                    drawFx(g, act, cx, cy, R, u, true);
-                }
-                // いつもの動き：息をする・足もとはそのままで上のほうほど大きくしなる
-                const breath = 1 + 0.015 * Math.sin(p * 2), sy = q.sy * breath * (1 + q.grow), sx = q.turn * (1 + q.grow) / Math.sqrt(q.sy * breath);
+                const sy = q.sy * (1 + q.grow), sx = q.turn * (1 + q.grow) / Math.sqrt(q.sy);
                 const py = q.mid ? S * 0.5 : 0, sp = actorSprite(a);
-                g.save(); g.translate(a.x + q.dx * S, a.y - py + q.dy * S); g.rotate(q.rot + (medal ? 0.06 * Math.sin(p) : 0)); g.scale(Math.abs(sx) < 0.03 ? 0.03 : sx, sy); g.translate(0, py);
-                if (medal) g.drawImage(sp.c, -sp.c.width / 2, -sp.up);
-                else {
+                g.save(); g.translate(a.x + q.dx * S, a.y - py + q.dy * S); g.rotate(q.rot); g.scale(Math.abs(sx) < 0.03 ? 0.03 : sx, sy); g.translate(0, py);
+                if (!q.bend) g.drawImage(sp.c, -sp.c.width / 2, -sp.up);
+                else {   // 足もとはそのままで、上のほうほど大きくしなる
                     const B = 3;
                     for (let y = 0; y < sp.c.height; y += B) {
-                        const hh = Math.max(0, (sp.up - y) / S), off = S * Math.pow(hh, 1.5) * (0.035 * Math.sin(p - hh * 1.6) + q.bend * (1 - 0.25 * hh)), bh = Math.min(B + 1, sp.c.height - y);
+                        const hh = Math.max(0, (sp.up - y) / S), off = S * Math.pow(hh, 1.5) * q.bend * (1 - 0.25 * hh), bh = Math.min(B + 1, sp.c.height - y);
                         g.drawImage(sp.c, 0, y, sp.c.width, bh, -sp.c.width / 2 + off, y - sp.up, sp.c.width, bh);
                     }
                 }
                 g.restore();
-                if (on) drawFx(g, act, cx, cy, R, u, false);
-                else if (finale) drawFx(g, { fx: 'star', col: 'rainbow' }, cx, cy, R, fin, false);
+                if (on) drawFx(g, act, cx, cy, R, u);
             });
             g.setTransform(1,0,0,1,0,0);
+        }
+        // ----- GIFを作る（ほかの部品は使わない） -----
+        const GIF_FRAMES = 50, GIF_DELAY = 8;   // 50コマ × 0.08秒 ＝ 4秒（MOTION_LOOP と同じ長さ）
+        // 使う色を255色にしぼる（255番は「前のコマと同じ」のしるし）。色は赤・緑・青を32段階ずつに分けて数える
+        function gifPalette(count, sum) {
+            const all = []; for (let c = 0; c < 32768; c++) if (count[c]) all.push(c);
+            const ch = (c, k) => c >> (10 - k * 5) & 31;
+            const box = list => {
+                let best = 0, axis = 0, n = 0; list.forEach(c => n += count[c]);
+                for (let k = 0; k < 3; k++) { let lo = 31, hi = 0; list.forEach(c => { const x = ch(c, k); if (x < lo) lo = x; if (x > hi) hi = x; }); if (hi - lo > best) { best = hi - lo; axis = k; } }
+                return { list, axis, n, score: best * Math.pow(n, 0.4) };
+            };
+            const boxes = [box(all)];
+            while (boxes.length < 255) {
+                let b = 0; boxes.forEach((x, i) => { if (x.score > boxes[b].score) b = i; });
+                const { list, axis, n, score } = boxes[b]; if (!score) break;
+                list.sort((p, q) => ch(p, axis) - ch(q, axis));
+                let half = 0, i = 0; while (i < list.length - 1 && half + count[list[i]] <= n / 2) half += count[list[i++]];
+                i = Math.max(1, i); boxes.splice(b, 1, box(list.slice(0, i)), box(list.slice(i)));
+            }
+            const pal = new Uint8Array(768);
+            boxes.forEach((b, i) => { for (let k = 0; k < 3; k++) { let v = 0; b.list.forEach(c => v += sum[c * 3 + k]); pal[i * 3 + k] = Math.round(v / b.n); } });
+            return { pal, n: boxes.length };
+        }
+        // GIFのちぢめ方（LZW）
+        const gifDict = new Uint16Array(4096 * 256);
+        function gifPack(px) {
+            const out = new Uint8Array(Math.ceil(px.length * 1.6) + 64); let len = 0, buf = 0, bits = 0, size = 9, next = 258, cur = px[0];
+            const put = c => { buf |= c << bits; bits += size; while (bits >= 8) { out[len++] = buf & 255; buf >>>= 8; bits -= 8; } };
+            gifDict.fill(0); put(256);
+            for (let i = 1; i < px.length; i++) {
+                const key = cur << 8 | px[i], d = gifDict[key];
+                if (d) { cur = d; continue; }
+                put(cur);
+                if (next === 4096) { put(256); gifDict.fill(0); size = 9; next = 258; }
+                else { if (next >= 1 << size) size++; gifDict[key] = next++; }
+                cur = px[i];
+            }
+            put(cur); put(257); if (bits) out[len++] = buf & 255;
+            return out.subarray(0, len);
+        }
+        async function makeGif(m, job, onProgress) {
+            const scale = Math.min(1, (m.base.width > m.base.height ? 1000 : 540) / m.base.width), W = Math.round(m.base.width * scale), H = Math.round(m.base.height * scale);
+            const full = document.createElement('canvas'), small = document.createElement('canvas'); full.width = m.base.width; full.height = m.base.height; small.width = W; small.height = H;
+            const g = full.getContext('2d'), q = small.getContext('2d', { willReadFrequently: true }); q.imageSmoothingQuality = 'high';
+            const shot = f => { drawMotion(g, m, f * GIF_DELAY / 100); q.drawImage(full, 0, 0, W, H); return q.getImageData(0, 0, W, H).data; };
+            const rest = () => new Promise(ok => setTimeout(ok, 0));   // 画面が固まらないように、ひと息つく
+            // 1) 色を数えて、使う色を決める
+            const count = new Float64Array(32768), sum = new Float64Array(32768 * 3);
+            for (let f = 0; f < GIF_FRAMES; f += 5) {
+                const d = shot(f);
+                for (let i = 0; i < d.length; i += 4) { const c = d[i] >> 3 << 10 | d[i + 1] >> 3 << 5 | d[i + 2] >> 3; count[c]++; sum[c * 3] += d[i]; sum[c * 3 + 1] += d[i + 1]; sum[c * 3 + 2] += d[i + 2]; }
+                await rest(); if (job.cancelled) return null;
+            }
+            const { pal, n } = gifPalette(count, sum), near = new Int16Array(32768).fill(-1);
+            const pick = c => {
+                const r = (c >> 10) * 8 + 4, gr = (c >> 5 & 31) * 8 + 4, b = (c & 31) * 8 + 4; let best = 1e9, at = 0;
+                for (let i = 0; i < n; i++) { const x = r - pal[i * 3], y = gr - pal[i * 3 + 1], z = b - pal[i * 3 + 2], e = 2 * x * x + 4 * y * y + 3 * z * z; if (e < best) { best = e; at = i; } }
+                return near[c] = at;
+            };
+            // 2) 1コマずつ、前のコマから変わったところだけを書く
+            const word = x => [x & 255, x >> 8], out = [new Uint8Array([...'GIF89a'].map(c => c.charCodeAt(0)).concat(word(W), word(H), [0xF7, 0, 0])), pal,
+                new Uint8Array([0x21, 0xFF, 11, ...[...'NETSCAPE2.0'].map(c => c.charCodeAt(0)), 3, 1, 0, 0, 0])];   // ずっとくり返す
+            let prev = null;
+            for (let f = 0; f < GIF_FRAMES; f++) {
+                const d = shot(f), now = new Uint8Array(W * H); let x0 = W, y0 = H, x1 = -1, y1 = -1;
+                for (let i = 0, y = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
+                    const c = d[i * 4] >> 3 << 10 | d[i * 4 + 1] >> 3 << 5 | d[i * 4 + 2] >> 3, k = near[c] < 0 ? pick(c) : near[c]; now[i] = k;
+                    if (!prev || prev[i] !== k) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+                }
+                if (x1 < 0) x0 = y0 = x1 = y1 = 0;
+                const w = x1 - x0 + 1, h = y1 - y0 + 1, px = new Uint8Array(w * h);
+                for (let y = 0, i = 0; y < h; y++) for (let x = 0, o = (y0 + y) * W + x0; x < w; x++, o++) px[i++] = prev && prev[o] === now[o] ? 255 : now[o];
+                out.push(new Uint8Array([0x21, 0xF9, 4, 5, GIF_DELAY, 0, 255, 0, 0x2C, ...word(x0), ...word(y0), ...word(w), ...word(h), 0, 8]));
+                const z = gifPack(px); for (let i = 0; i < z.length; i += 255) { const b = z.subarray(i, i + 255); out.push(new Uint8Array([b.length]), b); }
+                out.push(new Uint8Array([0])); prev = now;
+                onProgress((f + 1) / GIF_FRAMES); await rest(); if (job.cancelled) return null;
+            }
+            out.push(new Uint8Array([0x3B]));
+            return new Blob(out, { type: 'image/gif' });
+        }
+        async function saveMotionGif() {
+            if (!motion || gifJob) return;
+            if (gifFile) { await giveGif(); return; }   // もう作ってあるときは、すぐ保存
+            const btn = document.getElementById('imgGifBtn'), h = JSON.parse(localStorage.getItem('rokuseiHistory') || '[]'), it = h[imgPersonIdx] || {};
+            const name = ((it.name || '占い') + '_六星カバラ_動く' + (imgWide ? '_横長' : '')).replace(/[\/:*?"<>|\s]/g, '') + '.gif';
+            const job = gifJob = { cancelled: false }; btn.disabled = true; btn.style.opacity = '.75'; btn.textContent = '🎞️ GIFを作っています… 0%';
+            let blob = null;
+            try { blob = await makeGif(motion, job, p => { if (!job.cancelled) btn.textContent = '🎞️ GIFを作っています… ' + Math.floor(p * 100) + '%'; }); } catch (e) { console.error(e); }
+            if (job.cancelled) return;
+            gifJob = null; resetGifBtn();
+            if (!blob) { alert('GIFを作れませんでした。'); return; }
+            gifFile = new File([blob], name, { type: 'image/gif' });
+            await giveGif();
+        }
+        async function giveGif() {
+            const file = gifFile, btn = document.getElementById('imgGifBtn');
+            if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {   // スマホ：共有の画面から「画像を保存」
+                try { await navigator.share({ files: [file] }); return; }
+                catch (e) {
+                    if (e && e.name === 'AbortError') return;
+                    // 作っている間に時間がたつと、もう一度押さないと共有の画面を出せない
+                    if (e && e.name === 'NotAllowedError') { if (gifFile === file) btn.textContent = '✅ GIFができました。ここを押して保存'; return; }
+                }
+            }
+            const a = document.createElement('a'), url = URL.createObjectURL(file); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
         }
         (function imageSwipe(){
             const box = document.querySelector('#imageModal .modal-content'); if (!box) return;
