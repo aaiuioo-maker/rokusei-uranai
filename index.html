@@ -2346,6 +2346,7 @@
             'six:saturn':  { fx: 'puff',  col: '#c79a4b', at: [0.02, 0.96] },   // 足もとに丸い土けむり
             'six:venus':   { fx: 'star',  col: '#ffcf3f', at: [0.02, 0.96] },
             'six:mars':    { fx: 'flame', col: '#ff6a3d', at: [0.02, 0.96] },
+            'six:mars-':   { fx: 'hand',  col: '#ff8a3d', at: [0, 1] },         // 火星人（－）：手の上の火だけが、ふわっと広がる
             'six:uranus':  { fx: 'spark', col: '#9a6bff', at: [0.02, 0.96] },
             'six:jupiter': { fx: 'leaf',  col: '#58b957', at: [0.02, 0.96] },
             'six:mercury': { fx: 'drop',  col: '#4aa8ff', at: [0.02, 0.96] },
@@ -2369,6 +2370,28 @@
             'kab:22': { fx: 'star',  col: '#f0b92e', at: [0.45, 0.5],  pose: v => ({ grow: 0.06 * (easeIO(part(v, 0.05, 0.14)) + easeIO(part(v, 0.24, 0.33)) + easeIO(part(v, 0.43, 0.52))) - 0.18 * easeIO(part(v, 0.8, 0.97)) }) },   // 大きなものを築く：一段、二段、三段と大きくなる
             'kab:33': { fx: 'heart', col: 'rainbow', at: [0.05, 0.9],  pose: v => ({ dy: -0.08 * (1 - Math.cos(v * Math.PI * 2)), turn: spin(v, 0.2, 0.75, 1), grow: 0.07 * E(v) }) }   // 宇宙の愛：うかんで回りながら、愛をふりまく
         };
+        // 火星人（－）の絵の中の、手の上の火の場所（絵の幅・高さを1とした 左, 上, 幅, 高さ）
+        const HAND_FIRE = {
+            '':   [[0.003, 0.44, 0.102, 0.178], [0.89, 0.563, 0.095, 0.152]],   // 2人の絵
+            '-m': [[0.115, 0.328, 0.145, 0.212]],
+            '-f': [[0.72, 0.403, 0.145, 0.194]]
+        };
+        function drawHandFire(g, a, v) {
+            const { im, x, y, w, h } = a.pic, f = /six-marsm(-[mf])?\.png/.exec(im.src); if (!f) return;
+            const iw = im.naturalWidth, ih = im.naturalHeight, T = Math.PI * 2, big = 0.5 - 0.5 * Math.cos(v * T * 2);   // ひとまわりで2回、広がってもどる
+            HAND_FIRE[f[1] || ''].forEach(([fx, fy, fw, fh], n) => {
+                const W = fw * w, H = fh * h, cx = x + (fx + fw / 2) * w, by = y + (fy + fh) * h;
+                const gl = g.createRadialGradient(cx, by - H * 0.45, 0, cx, by - H * 0.45, W * 1.5);   // 火のまわりの明かり
+                gl.addColorStop(0, '#ffb04daa'); gl.addColorStop(1, '#ffb04d00'); g.globalAlpha = big; g.fillStyle = gl; g.beginPath(); g.arc(cx, by - H * 0.45, W * 1.5, 0, T); g.fill(); g.globalAlpha = 1;
+                g.save(); g.translate(cx, by); g.transform(1, 0, 0.1 * Math.sin(v * T * 4 + n), 1, 0, 0); g.scale(1 + 0.65 * big, 1 + 0.45 * big);
+                g.drawImage(im, fx * iw, fy * ih, fw * iw, fh * ih, -W / 2, -H, W, H); g.restore();
+                for (let k = 0; k < 4; k++) {   // 小さな火の粉
+                    const u = (v * 2 + k / 4) % 1, side = [-0.9, 0.5, -0.4, 0.9][k];
+                    g.globalAlpha = E(u) * 0.9; g.fillStyle = k % 2 ? '#ffb52e' : '#ff7a33'; g.beginPath(); g.arc(cx + side * W * (0.3 + 0.55 * u), by - H * (0.5 + 1.1 * u), W * 0.07 * (1.2 - u * 0.6), 0, T); g.fill();
+                }
+                g.globalAlpha = 1;
+            });
+        }
         const RAINBOW = ['#ff595e', '#ff924c', '#ffca3a', '#8ac926', '#4d96ff', '#9b5de5'];
         // まわりに飛び出す飾り。u＝飾りの進みぐあい（0〜1）
         function drawFx(g, act, cx, cy, R, u) {
@@ -2443,7 +2466,8 @@
                     }
                 }
                 g.restore();
-                if (on) drawFx(g, act, cx, cy, R, u);
+                if (act.fx === 'hand') drawHandFire(g, a, v);
+                else if (on) drawFx(g, act, cx, cy, R, u);
             });
             g.setTransform(1,0,0,1,0,0);
         }
@@ -3493,7 +3517,7 @@
             // 内容を描画し、最後のy座標を返す（高さ実測に使う）
             // actors をわたすと、キャラクターは描かずに actors に入れる（動く絵で、あとから動かして重ねるため）
             function drawContent(ctx, actors){
-                const actor=(move,x,footY,size,draw)=>{ if(actors) actors.push({move, x, y:footY, size, draw, tf:ctx.getTransform()}); else draw(ctx); };
+                const actor=(move,x,footY,size,draw,pic)=>{ if(actors) actors.push({move, x, y:footY, size, draw, pic, tf:ctx.getTransform()}); else draw(ctx); };
                 let y=58;
                 ctx.save(); if(wide) ctx.translate(COL/2,0);
                 // タイトル
@@ -3550,7 +3574,7 @@
                             roundRectPath(ctx, ix-24, ry-12, 48, 24, 12); ctx.fillStyle=i?'#5a6b8c':'#af52de'; ctx.fill();
                             ctx.fillStyle='#fff'; ctx.font='bold 15px sans-serif'; ctx.textAlign='center'; ctx.fillText(i?'裏':'表', ix, ry+5);
                         }
-                        actor('six:'+ks[i].split(':')[0].slice(0,-1), ix, ry-14+lab+h, h, c=>c.drawImage(im, ix-w/2, ry-14+lab, w, h));
+                        actor('six:'+(ks[i].startsWith('mars-')?'mars-':ks[i].split(':')[0].slice(0,-1)), ix, ry-14+lab+h, h, c=>c.drawImage(im, ix-w/2, ry-14+lab, w, h), {im, x:ix-w/2, y:ry-14+lab, w, h});
                         const kb=ks[i].split(':')[0], kw=STAR_WORD[kb.slice(0,-1)], isP=kb.slice(-1)==='+', tx=cx-57+blockShift, c=ry-14+lab+h/2;
                         if(kw && wide) wordsWide(c, (i?item.subStar:item.star).replace(/[(（].*/,''), kw.w, isP?'＋のタイプ':'－のタイプ', isP?kw.p:kw.m);
                         else if(kw){
