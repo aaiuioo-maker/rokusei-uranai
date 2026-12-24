@@ -1429,7 +1429,6 @@
             <img id="exportedImage">
             <canvas id="imgMotion" aria-hidden="true"></canvas>
             <button id="imgSaveBtn" style="display:none; width:100%; padding:12px; margin:8px 0; border:none; border-radius:10px; background:linear-gradient(135deg,#a855f7,#7b2fbf); color:#fff; font-weight:bold; font-size:15px;" onclick="saveShownImage()">📥 この人を画像で保存</button>
-            <button id="imgMovieBtn" style="display:none; width:100%; padding:12px; margin:0 0 8px; border:none; border-radius:10px; background:linear-gradient(135deg,#ff9f43,#e0558a); color:#fff; font-weight:bold; font-size:15px;" onclick="saveMotionMovie()">🎬 動く動画で保存</button>
             <button style="width:100%; padding:10px; border:none; border-radius:10px; background:#f2f2f7;" onclick="closeImageModal()">閉じる</button>
         </div>
     </div>
@@ -2278,7 +2277,6 @@
                 b.style.background = sel ? '#7b2fbf' : '#fff'; b.style.color = sel ? '#fff' : '#7b2fbf'; b.style.border = '2px solid #7b2fbf';
             });
             if (!pick) stopMotion();
-            $('imgMovieBtn').style.display = pick && motion ? 'block' : 'none';
             $('imgSaveBtn').textContent = '📥 この人を画像で保存' + (pick ? (imgWide ? '（横長）' : '（縦型）') : '');
             let pos = '';
             if (on && typeof window.detailOrder === 'function') {
@@ -2298,17 +2296,14 @@
             } catch (e) { if (e && e.name === 'AbortError') return; }
             const a = document.createElement('a'); a.href = src; a.download = name; document.body.appendChild(a); a.click(); a.remove();
         }
-        // ===== キャラクターが動く絵と、動画の保存 =====
+        // ===== キャラクターが動く絵 =====
         // 画像を「動かない部分（base）」と「キャラクター（actors）」に分けて、キャラクターだけ少しずつ動かして重ねる
-        const MOTION_LOOP = 10, MOTION_SEC = 10;   // 10秒でひとまわり。1人ずつ順番に「見せ場」が来て、最後に全員でジャンプする。くり返してもつながる
-        let motion = null, motionRaf = 0, movieRec = null, movieFile = null;
+        const MOTION_LOOP = 10;   // 10秒でひとまわり。1人ずつ順番に「見せ場」が来て、最後に全員でジャンプする。くり返してもつながる
+        let motion = null, motionRaf = 0;
         function stopMotion() {
-            cancelAnimationFrame(motionRaf); motion = null; movieFile = null;
-            if (movieRec) { movieRec.cancelled = true; if (movieRec.rec.state !== 'inactive') movieRec.rec.stop(); movieRec = null; }
+            cancelAnimationFrame(motionRaf); motion = null;
             document.getElementById('imgMotion').style.display = 'none';
-            resetMovieBtn();
         }
-        function resetMovieBtn() { const b = document.getElementById('imgMovieBtn'); b.disabled = false; b.style.opacity = ''; b.textContent = '🎬 動く動画で保存' + (imgWide ? '（横長）' : '（縦型）'); }
         function startMotion(base, actors) {
             stopMotion();
             const cv = document.getElementById('imgMotion'), img = document.getElementById('exportedImage');
@@ -2453,55 +2448,6 @@
                 else if (finale) drawFx(g, { fx: 'star', col: 'rainbow' }, cx, cy, R, fin, false);
             });
             g.setTransform(1,0,0,1,0,0);
-        }
-        function movieType() {
-            if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) return '';
-            return ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.42E028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '';
-        }
-        async function saveMotionMovie() {
-            if (!motion || movieRec) return;
-            if (movieFile) { await giveMovie(); return; }   // もう作ってあるときは、すぐ保存
-            const type = movieType(), btn = document.getElementById('imgMovieBtn');
-            if (!type) { alert('このブラウザでは動画を作れません。新しい Safari か Chrome で開いてください。'); return; }
-            const h = JSON.parse(localStorage.getItem('rokuseiHistory') || '[]'), it = h[imgPersonIdx] || {}, m = motion;
-            // 動画のたて・よこは偶数でないと作れないので、はしの1ドットを切る
-            const cv = document.createElement('canvas'); cv.width = m.base.width & ~1; cv.height = m.base.height & ~1;
-            const g = cv.getContext('2d'); drawMotion(g, m, 0);
-            const chunks = []; let rec, stream;
-            try { stream = cv.captureStream(30); rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8000000 }); rec.start(); }
-            catch (e) { alert('動画を作れませんでした。'); return; }
-            const job = movieRec = { rec, cancelled: false };
-            btn.disabled = true; btn.style.opacity = '.75';
-            const stopped = new Promise(ok => { rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); }; rec.onstop = ok; rec.onerror = () => { job.failed = true; ok(); }; });
-            const t0 = performance.now();
-            (function step() {
-                if (job.cancelled || job.failed) return;
-                const sec = (performance.now() - t0) / 1000;
-                if (sec >= MOTION_SEC) { rec.stop(); return; }
-                drawMotion(g, m, sec); btn.textContent = '🎬 動画を作っています… ' + Math.floor(sec / MOTION_SEC * 100) + '%';
-                requestAnimationFrame(step);
-            })();
-            await stopped; stream.getTracks().forEach(t => t.stop());
-            if (job.cancelled) return;
-            movieRec = null; resetMovieBtn();
-            const mime = (rec.mimeType || type).split(';')[0], blob = new Blob(chunks, { type: mime });
-            if (job.failed || !blob.size) { alert('動画を作れませんでした。'); return; }
-            const name = ((it.name || '占い') + '_六星カバラ_動く' + (imgWide ? '_横長' : '')).replace(/[\/:*?"<>|\s]/g, '') + (mime === 'video/mp4' ? '.mp4' : '.webm');
-            movieFile = new File([blob], name, { type: mime });
-            await giveMovie();
-        }
-        async function giveMovie() {
-            const file = movieFile, btn = document.getElementById('imgMovieBtn');
-            if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {   // スマホ：共有の画面から「ビデオを保存」
-                try { await navigator.share({ files: [file] }); return; }
-                catch (e) {
-                    if (e && e.name === 'AbortError') return;
-                    // 作っている間に時間がたつと、もう一度押さないと共有の画面を出せない
-                    if (e && e.name === 'NotAllowedError') { if (movieFile === file) btn.textContent = '✅ 動画ができました。ここを押して保存'; return; }
-                }
-            }
-            const a = document.createElement('a'), url = URL.createObjectURL(file); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
-            setTimeout(() => URL.revokeObjectURL(url), 60000);
         }
         (function imageSwipe(){
             const box = document.querySelector('#imageModal .modal-content'); if (!box) return;
