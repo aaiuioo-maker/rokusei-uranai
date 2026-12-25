@@ -2345,15 +2345,15 @@
             // 六星・五星三心：人とキャラクターは動かさないで、飾りだけがふわっと出る（pose なし）
             'six:saturn':  { fx: 'puff',  col: '#c79a4b', at: [0.02, 0.96] },   // 足もとに丸い土けむり
             'six:venus':   { fx: 'star',  col: '#ffcf3f', at: [0.02, 0.96] },
-            'six:mars':    { fx: 'flame', col: '#ff6a3d', at: [0.02, 0.96] },
+            'six:mars':    { fx: 'flame', col: '#ff6a3d', at: [0.02, 0.96], back: 1 },   // 火星人（＋）：顔がかくれないように、炎は人のうしろ
             'six:mars-':   { fx: 'hand',  col: '#ff8a3d', at: [0, 1] },         // 火星人（－）：手の上の火だけが、ふわっと広がる
             'six:uranus':  { fx: 'spark', col: '#9a6bff', at: [0.02, 0.96] },
             'six:jupiter': { fx: 'leaf',  col: '#58b957', at: [0.02, 0.96] },
             'six:mercury': { fx: 'drop',  col: '#4aa8ff', at: [0.02, 0.96] },
             'gg:compass':   { fx: 'star',  col: '#ffcf3f', at: [0.02, 0.96] },
             'gg:clock':     { fx: 'heart', col: '#ff7f8a', at: [0.02, 0.96] },
-            'gg:phoenix':   { fx: 'flame', col: '#ff6a3d', at: [0.02, 0.96] },
-            'gg:silver_phoenix': { fx: 'silver', col: '#c9dcff', at: [0, 1] },   // 銀の鳳凰座：青白い銀の炎が、丸い絵のまわりをゆっくり回る
+            'gg:phoenix':   { fx: 'ring', cols: ['#e8321f', '#ff7a2e', '#ffd75a'], glow: '#ff7a4d', glint: '#ff9a2e', at: [0, 1] },   // 金の鳳凰座：赤い炎が、丸い絵のまわりをゆっくり回る
+            'gg:silver_phoenix': { fx: 'ring', cols: ['#8496b8', '#c9d4e8', '#ffffff'], glow: '#8fb4ff', glint: '#7d9fe0', at: [0, 1] },   // 銀の鳳凰座：青白い銀の炎が、丸い絵のまわりをゆっくり回る
             'gg:dolphin':   { fx: 'drop',  col: '#4aa8ff', at: [0.02, 0.96] },
             'gg:chameleon': { fx: 'dots',  col: '#5fc27a', at: [0.02, 0.96] },
             'gg:indian':    { fx: 'note',  col: '#ff8a5c', at: [0.02, 0.96] },
@@ -2393,13 +2393,13 @@
                 g.globalAlpha = 1;
             });
         }
-        // 銀の鳳凰座の炎。丸い絵のうしろから出て、6分の1回転でもとの形に重なる（18本を3種類の長さで並べているので、切れ目なくつながる）
-        function drawSilverFire(g, a, v) {
+        // 鳳凰座（金・銀）の炎。丸い絵のうしろから出て、6分の1回転でもとの形に重なる（18本を3種類の長さで並べているので、切れ目なくつながる）
+        function drawRingFire(g, a, v, act) {
             const S = a.size, r = S / 2, T = Math.PI * 2, big = 0.5 - 0.5 * Math.cos(v * T * 2);   // ひとまわりで2回、燃え上がる
-            const gl = g.createRadialGradient(a.x, a.y, r * 0.9, a.x, a.y, r * 1.45);   // まわりの青白い明かり
-            gl.addColorStop(0, '#8fb4ffcc'); gl.addColorStop(1, '#8fb4ff00');
+            const gl = g.createRadialGradient(a.x, a.y, r * 0.9, a.x, a.y, r * 1.45);   // まわりの明かり
+            gl.addColorStop(0, act.glow + 'cc'); gl.addColorStop(1, act.glow + '00');
             g.save(); g.globalAlpha = 0.45 + 0.4 * big; g.fillStyle = gl; g.beginPath(); g.arc(a.x, a.y, r * 1.45, 0, T); g.fill(); g.globalAlpha = 1;
-            [['#8496b8', 1], ['#c9d4e8', 0.76], ['#ffffff', 0.46]].forEach(([col, k]) => {   // 外がわから、青・銀・白
+            [[act.cols[0], 1], [act.cols[1], 0.76], [act.cols[2], 0.46]].forEach(([col, k]) => {   // 外がわから順に重ねる
                 g.fillStyle = col;
                 for (let n = 0; n < 18; n++) {
                     const kind = n % 3, len = r * (0.2 + [0, 0.13, 0.05][kind] + 0.1 * big + 0.05 * Math.sin(T * (v * 5 + kind / 3))) * k, wd = r * 0.2 * (0.4 + 0.6 * k), tip = r * (0.3 + 0.08 * Math.sin(T * (v * 3 + kind / 3))) * k;
@@ -2409,12 +2409,12 @@
             });
             g.restore();
         }
-        function drawSilverGlint(g, a, v) {   // 絵の手前で、銀の光がひとつずつ光って消える
+        function drawRingGlint(g, a, v, act) {   // 絵の手前で、光がひとつずつ光って消える
             const r = a.size / 2, T = Math.PI * 2;
             for (let k = 0; k < 8; k++) {
                 const u = (v * 2 + k * 3 / 8) % 1, an = T * k / 8 + 0.3, d = r * (k % 2 ? 0.72 : 1.12), z = r * 0.2 * E(u);
                 g.save(); g.translate(a.x + Math.cos(an) * d, a.y + Math.sin(an) * d); g.rotate(u * 0.8); g.globalAlpha = E(u);
-                drawStar(g, 0, 0, 4, z * 1.35, z * 0.36, '#7d9fe0'); drawStar(g, 0, 0, 4, z, z * 0.26, '#ffffff'); g.restore();
+                drawStar(g, 0, 0, 4, z * 1.35, z * 0.36, act.glint); drawStar(g, 0, 0, 4, z, z * 0.26, '#ffffff'); g.restore();
             }
         }
         const RAINBOW = ['#ff595e', '#ff924c', '#ffca3a', '#8ac926', '#4d96ff', '#9b5de5'];
@@ -2481,7 +2481,8 @@
                 g.setTransform(a.tf);
                 const sy = q.sy * (1 + q.grow), sx = q.turn * (1 + q.grow) / Math.sqrt(q.sy);
                 const py = q.mid ? S * 0.5 : 0, sp = actorSprite(a);
-                if (act.fx === 'silver') drawSilverFire(g, a, v);   // 炎は絵のうしろ
+                if (act.fx === 'ring') drawRingFire(g, a, v, act);   // 炎は絵のうしろ
+                else if (act.back && on) drawFx(g, act, cx, cy, R, u);
                 g.save(); g.translate(a.x + q.dx * S, a.y - py + q.dy * S); g.rotate(q.rot); g.scale(Math.abs(sx) < 0.03 ? 0.03 : sx, sy); g.translate(0, py);
                 if (!q.bend) g.drawImage(sp.c, -sp.c.width / 2, -sp.up);
                 else {   // 足もとはそのままで、上のほうほど大きくしなる
@@ -2493,8 +2494,8 @@
                 }
                 g.restore();
                 if (act.fx === 'hand') drawHandFire(g, a, v);
-                else if (act.fx === 'silver') drawSilverGlint(g, a, v);
-                else if (on) drawFx(g, act, cx, cy, R, u);
+                else if (act.fx === 'ring') drawRingGlint(g, a, v, act);
+                else if (on && !act.back) drawFx(g, act, cx, cy, R, u);
             });
             g.setTransform(1,0,0,1,0,0);
         }
