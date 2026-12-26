@@ -1,4 +1,4 @@
-// 六星占術のキャラクターの動き（1人2秒でひとまわり）
+// 六星占術の24人と、五星三心占いの12人の動き（1人2秒でひとまわり）
 // もとの絵（img/six-*.png）を細かい網に分けて、腕・頭・髪・目・持ち物を別々に曲げる。絵そのものは変えない。
 // 場所の数字は、絵を 幅500・高さ575 と見たときのもの。
 (function () {
@@ -38,7 +38,8 @@
     'uranus-f': { whole: 1, h: [205, 140], n: [210, 295], e: [[183, 198], [272, 202]], ey: 15, a: [[212, 398, 285, 392, 290, 472, 240, 495], [232, 485]], tab: [350, 350] },
     'jupiter+m': { h: [270, 140], n: [260, 290], e: [[212, 188], [297, 180]] },
     'jupiter+f': { h: [220, 160], n: [225, 292], e: [[173, 187], [257, 187]], hair: [[295, 5, 440, 70, 440, 305, 330, 300, 322, 110], [292, 62]] },
-    'jupiter-m': { h: [255, 130], n: [255, 285], e: [[213, 187], [302, 187]], ey: 15, a: [[68, 270, 152, 275, 208, 420, 202, 482, 145, 495, 118, 430], [172, 462]] },
+    'jupiter-m': { whole: 1, h: [255, 130], n: [255, 285], e: [[213, 187], [302, 187]], ey: 15, a: [[138, 402, 212, 402, 214, 440, 200, 496, 144, 496, 130, 440], [172, 470]],
+      tool: { c: [170, 404], p: [78, 290, 105, 280, 135, 284, 146, 305, 147, 324, 141, 333, 152, 334, 161, 349, 168, 365, 177, 384, 185, 404, 159, 404, 150, 391, 138, 375, 128, 359, 119, 351, 112, 349, 98, 345, 80, 330], kata: [153, 330, 126, 337, 116, 357], sode: [138, 336, 136, 365, 144, 396], w: 4 } },
     'jupiter-f': { h: [250, 150], n: [250, 300], e: [[200, 192], [287, 192]], ey: 17, c: [[168, 345, 345, 375, 335, 555, 202, 560, 178, 450], [260, 555]] },
     'mercury+m': { h: [300, 160], n: [290, 310], e: [[272, 187], [358, 192]], a: [[55, 205, 165, 207, 188, 250, 188, 305, 170, 390, 178, 450, 80, 505, 50, 420], [105, 452]] },
     'mercury+f': { all: 1, h: [195, 170], n: [205, 312], e: [[133, 183], null], b: [[328, 225, 339, 218, 356, 217, 364, 221, 368, 231, 374, 242, 381, 225, 388, 210, 397, 199, 410, 192, 465, 186, 460, 310, 402, 465, 330, 445, 344, 400, 344, 332, 337, 312, 333, 264], [368, 440]], hair: [[272, 5, 425, 50, 424, 192, 411, 197, 400, 204, 388, 214, 379, 229, 369, 236, 362, 224, 358, 215, 333, 206, 315, 192, 311, 168, 314, 112], [290, 72]] },
@@ -76,7 +77,8 @@
       m: { h: [150, 230], n: [145, 330], e: [[104, 250], [164, 248]] },
       f: { h: [355, 275], n: [365, 370], e: [[338, 293], [398, 295]], hair: [[228, 172, 318, 178, 300, 250, 288, 372, 228, 365], [320, 208]] } },
     'jupiter-': { er: 146, sp: [245, 0, 256, 575],
-      m: { h: [135, 235], n: [135, 330], e: [[105, 266], [162, 266]], ey: 9, a: [[2, 330, 57, 332, 92, 430, 87, 466, 55, 482, 42, 430], [72, 462]] },
+      m: { h: [135, 235], n: [135, 330], e: [[105, 266], [162, 266]], ey: 9, whole: 1, a: [[56, 417, 100, 417, 104, 450, 95, 482, 60, 482, 50, 450], [78, 466]],
+        tool: { c: [72, 420], p: [6, 340, 30, 332, 50, 336, 60, 350, 57, 366, 53, 371, 62, 376, 69, 386, 76, 401, 83, 420, 64, 420, 57, 411, 49, 401, 44, 392, 40, 384, 36, 383, 22, 380, 8, 368], kata: [59, 369, 43, 375, 37, 390], sode: [51, 373, 48, 392, 53, 412], w: 2.8 } },
       f: { h: [355, 280], n: [350, 375], e: [[326, 302], [380, 302]], ey: 10, c: [[308, 412, 417, 428, 412, 547, 322, 547], [360, 545]] } },
     'mercury+': { er: 180, sp: [252, 0, 252, 575],
       m: { h: [165, 245], n: [160, 345], e: [[145, 283], [200, 285]], a: [[-5, 290, 88, 290, 62, 390, 62, 420, 72, 470, -5, 485], [35, 455]] },
@@ -132,8 +134,9 @@
     if (r <= 0 || a <= 0) return; const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, col); q.addColorStop(1, col.slice(0, 7) + '00');
     g.save(); g.globalAlpha *= a; g.fillStyle = q; g.beginPath(); g.arc(x, y, r, 0, T); g.fill(); g.restore();
   }
+  let small = false;      // 小さく出すときは、読めない文字を出さない（五星三心の丸い絵）
   function word(g, s, x, y, size, col, k, rot) {      // まんがの文字。k は大きさ（0〜1）
-    if (k <= 0.01) return; g.save(); g.globalAlpha *= Math.min(1, k * 1.6); k = .55 + .45 * k; g.translate(x, y); g.rotate(rot || 0); g.scale(k, k); g.font = `900 ${size}px "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic UI",sans-serif`;
+    if (k <= 0.01 || small) return; g.save(); g.globalAlpha *= Math.min(1, k * 1.6); k = .55 + .45 * k; g.translate(x, y); g.rotate(rot || 0); g.scale(k, k); g.font = `900 ${size}px "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic UI",sans-serif`;
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = size * .3; g.strokeStyle = '#fff'; g.strokeText(s, 0, 0); g.lineWidth = size * .06; g.strokeStyle = col; g.strokeText(s, 0, 0); g.fillStyle = col; g.fillText(s, 0, 0); g.restore();
   }
   const pop = (v, a, d) => v < a || v > d ? 0 : boing(part(v, a, a + .14)) * (1 - eio(part(v, d - .08, d)));   // ぽんと出て、すっと消える
@@ -258,7 +261,7 @@
       back(g, v, o) { this.wind(g, v, o, false); },
       front(g, v, o) { this.wind(g, v, o, true); const s = o.s; ['わっ', 'はっ', 'はっ'].forEach((t, i) => word(g, t, o.hx + (-125 + i * 125) * s, o.top - (28 + (i === 1 ? 24 : 0)) * s, 46 * s, '#2f7a22', pop(v, .12 + i * .13, .82), (i - 1) * .14)); } },
     'jupiter-m': { name: 'ネジをきゅっ', about: 'スパナをクイッ、クイッ。大きな歯車がカチッと回り出す。みんなを支える職人',
-      pose: v => { const t = q => { const u = part(v, q, q + .2); return u < .55 ? eio(u / .55) : 1 - eio((u - .55) / .45); }, k = t(.06) + t(.27) + t(.48), n = E(part(v, .74, .88)); return { a: -.38 * k, hr: -.05 * k, bend: -.04 * k, hy: 12 * n, bl: Math.max(n, E(part(v, .02, .08))), lift: 10 * hold(v, .7, .76, .9, .98) }; },
+      pose: v => { const t = q => { const u = part(v, q, q + .2); return u < .55 ? eio(u / .55) : 1 - eio((u - .55) / .45); }, k = t(.06) + t(.27) + t(.48), n = E(part(v, .74, .88)); return { tool: -.38 * k, a: -.07 * k, ay: -3 * k, hr: -.05 * k, bend: -.04 * k, hy: 12 * n, bl: Math.max(n, E(part(v, .02, .08))), lift: 10 * hold(v, .7, .76, .9, .98) }; },
       gear(g, x, y, r, n, rot, col) { g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = col; for (let i = 0; i < n; i++) { g.rotate(T / n); g.fillRect(-r * .17, -r * 1.2, r * .34, r * .5); } disc(g, 0, 0, r, col); disc(g, 0, 0, r * .62, '#ffffff55'); disc(g, 0, 0, r * .3, '#fff'); g.restore(); },
       back(g, v, o) { const s = o.s, st = q => eio(part(v, q, q + .11)), r = (st(.06) + st(.27) + st(.48)) * -.35 - eio(part(v, .68, .98)) * (T - 1.05); this.gear(g, o.cx - 175 * s, o.hy + 45 * s, 62 * s, 10, r, '#b7c0c9'); this.gear(g, o.cx - 105 * s, o.hy - 92 * s, 40 * s, 8, -r * 1.25 + .2, '#8fbf7a'); this.gear(g, o.cx + 165 * s, o.hy - 60 * s, 52 * s, 10, r, '#d9b46a'); },
       front(g, v, o) { const s = o.s; [.06, .27, .48].forEach((q, i) => word(g, 'きゅっ', o.cx - (190 - i * 18) * s, o.ny - (5 + i * 30) * s + 60 * s, 32 * s, '#4d7a3a', pop(v, q + .04, q + .22), -.15)); const u = part(v, .7, .95); al(g, E(u) * 1.4, () => { kira(g, o.cx - 175 * s, o.hy + 45 * s, 50 * s * E(u), '#ffd23f', u); kira(g, o.cx + 165 * s, o.hy - 60 * s, 40 * s * E(u), '#ffd23f', -u); }); word(g, 'カチッ', o.cx + 10 * s, o.top - 36 * s, 46 * s, '#3b6d11', pop(v, .7, .97)); } },
@@ -310,7 +313,7 @@
   const PARTS = ['a', 'b', 'c', 'hair'];
   class Person {
     constructor(rig, s, id, tex, two) {
-      Object.assign(this, rig); this.s = s; this.id = id; this.two = two; this.R = 135 * s; this.hx = rig.h[0]; this.hy = rig.h[1]; this.cx = rig.n[0]; this.ny = rig.n[1]; this.top = this.hy - 130 * s; this.base = two ? 563 : 574; this.act = ACT[id]; this.e = rig.e ? rig.e.filter(Boolean) : []; this.eyes = rig.e || []; this.tex = tex; this.q = {};
+      Object.assign(this, rig); this.s = s; this.id = id; this.two = two; this.R = 135 * s; this.hx = rig.h[0]; this.hy = rig.h[1]; this.cx = rig.n[0]; this.ny = rig.n[1]; this.top = this.hy - 130 * s; this.base = two ? 563 : 574; this.act = ACT[id]; this.e = rig.e ? rig.e.filter(Boolean) : []; this.eyes = rig.e || []; if (rig.tool) this.toolTex = takeTool(tex, rig.tool); this.tex = tex; this.q = {};
       const n = 8, W = this.W = new Float32Array(NV * n), w = []; for (let j = 0, i = 0; j <= GY; j++) for (let k = 0; k <= GX; k++, i++) { this.weigh(k / GX * IW, j / GY * IH, w); for (let m = 0; m < n; m++) W[i * n + m] = w[m]; }
       const lo = [], hi = [], seam = [], px = tex.getContext('2d').getImageData(0, 0, tex.width, tex.height).data, open = (k, j) => { for (let y = -3; y <= 7; y += 2) for (let x = -3; x <= 7; x += 2) { const o = (cl(Math.round((j + y / 4) / GY * tex.height), 0, tex.height - 1) * tex.width + cl(Math.round((k + x / 4) / GX * tex.width), 0, tex.width - 1)) * 4; if (px[o + 3] < 90 || Math.min(px[o], px[o + 1], px[o + 2]) > 205) return true; } return false; };
       for (let j = 0; j < GY; j++) for (let k = 0; k < GX; k++) { const i = j * (GX + 1) + k, up = Math.max(W[i * n], W[i * n + 1], W[i * n + 2]) > .5; const cut = !rig.whole && (rig.all || open(k, j)) && [0, 1].some(m => { const P = this[PARTS[m]]; if (!P || Math.hypot(k / GX * IW - P[1][0], j / GY * IH - P[1][1]) < 60 * s) return false; const a = [W[i * n + m], W[i * n + n + m], W[(i + GX + 1) * n + m], W[(i + GX + 2) * n + m]]; return Math.max(...a) - Math.min(...a) > .08; });
@@ -342,7 +345,7 @@
       const shut = st & 3, sleep = st & 4; if (!shut) return this.tex; const c = document.createElement('canvas'), s = this.s; c.width = this.tex.width; c.height = this.tex.height; const g = c.getContext('2d'); g.drawImage(this.tex, 0, 0); g.scale(c.width / IW, c.height / IH);
       this.eyes.forEach((e, i) => {
         if (!e || !(shut & 1 << i)) return; const [x, y] = e, glass = !!this.ey, rx = (glass ? 29 : 29) * s, ry = (glass ? 19 : 32) * s, pick = (dx, dy) => { const d = this.tex.getContext('2d').getImageData(Math.round((x + dx * s) / IW * c.width) - 3, Math.round((y + dy * s) / IH * c.height) - 3, 7, 7).data, m = [0, 0, 0]; for (let k = 0; k < 196; k += 4) for (let n = 0; n < 3; n++) m[n] += d[k + n] / 49; return m.map(Math.round); };
-        const [R, G, B] = (glass ? [[0, 40], [-12, 38], [12, 38], [0, 46]] : [[0, 42], [-14, 40], [14, 40], [0, 50], [-6, 46]]).map(q => pick(...q)).sort((a, b) => b[0] + b[1] + b[2] - a[0] - a[1] - a[2])[1];      // ほおの色（かげや線をさけて、明るいほうから2番目）
+        const [R, G, B] = this.lid || (glass ? (s < 1 ? [[0, 56], [-12, 54], [12, 54], [0, 60]] : [[0, 40], [-12, 38], [12, 38], [0, 46]]) : [[0, 42], [-14, 40], [14, 40], [0, 50], [-6, 46]]).map(q => pick(...q)).sort((a, b) => b[0] + b[1] + b[2] - a[0] - a[1] - a[2])[1];      // ほおの色（かげや線をさけて、明るいほうから2番目）
         g.save(); g.translate(x, y); g.scale(rx, ry); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, `rgb(${R},${G},${B})`); q.addColorStop(.86, `rgb(${R},${G},${B})`); q.addColorStop(1, `rgba(${R},${G},${B},0)`); g.fillStyle = q; g.beginPath(); g.arc(0, 0, 1, 0, T); g.fill(); g.restore();
         g.strokeStyle = '#4a2c22'; g.lineWidth = 5.5 * s; g.lineCap = 'round'; g.beginPath(); const w = 22 * s, up = this.act.smile && !sleep ? -1 : 1, Y = y + (up > 0 ? 6 : 12) * s; g.moveTo(x - w, Y); g.quadraticCurveTo(x, Y + up * (up > 0 ? 15 : 24) * s, x + w, Y); g.stroke();
       });
@@ -358,7 +361,7 @@
       const FW = SW * K, FH = SH * K; if (glc.width !== FW) { glc.width = FW; glc.height = FH; gl.enable(gl.SCISSOR_TEST); }
       const tf = g.getTransform(), z = cl(Math.hypot(tf.a, tf.b) * 1.25, .35, K), W = Math.round(SW * z), H = Math.round(SH * z);   // 小さく出すときは、小さく描いて軽くする
       gl.viewport(0, FH - H, W, H); gl.scissor(0, FH - H - 2, W + 2, H + 2); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.uniform2f(gl.getUniformLocation(prog, 'z'), 2 / SW, 2 / SH); gl.uniform1f(gl.getUniformLocation(prog, 'b'), PAD.t + this.base + 1.5);
+      gl.uniform2f(gl.getUniformLocation(prog, 'z'), 2 / SW, 2 / SH); gl.uniform1f(gl.getUniformLocation(prog, 'b'), PAD.t + (this.medal ? IH : this.base + 1.5));
       const q = this.q, shut = ((q.bl || 0) + (q.blL || 0) > SHUT ? 1 : 0) | ((q.bl || 0) + (q.blR || 0) > SHUT ? 2 : 0) | (q.sleep ? 4 : 0), tx = this.gts || (this.gts = []);
       if (!tx[shut]) { tx[shut] = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx[shut]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.closed(shut)); [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]].forEach(([a, b]) => gl.texParameteri(gl.TEXTURE_2D, a, b)); }
       if (!this.ib) { this.ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, this.idx, gl.STATIC_DRAW); }
@@ -368,24 +371,163 @@
         for (let i = 0; i < S.length; i += 3) { const a = S[i], b = S[i + 1], c = S[i + 2]; if (far(a, b) || far(b, c) || far(a, c)) continue; B[m++] = a; B[m++] = b; B[m++] = c; }
         this.sb = this.sb || gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, this.sb); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, B, gl.DYNAMIC_DRAW); gl.drawElements(gl.TRIANGLES, m, gl.UNSIGNED_SHORT, 0);
       }
-      g.drawImage(glc, 0, 0, W, H, -PAD.l, -PAD.t, SW, SH);
+      g.drawImage(glc, 0, 0, W, H, -PAD.l, -PAD.t, SW, SH); this.wh = [W, H];
+      if (this.toolTex) { const [px, py] = this.tool.c, r = 40 * this.s, [x0, y0] = this.at(px, py), [x1, y1] = this.at(px, py - r); g.save(); g.translate(x0, y0); g.rotate(Math.atan2(x1 - x0, y0 - y1) + (this.q.tool || 0)); g.drawImage(this.toolTex, -px, -py, IW, IH); g.restore(); }
     }
   }
+  // 手に持った道具だけを別の絵に切り分けて、あとの穴（肩・ベスト・そで）をうめる。道具だけを回しても、服が引っぱられない
+  function takeTool(tex, o) {
+    const c = document.createElement('canvas'), h = c.getContext('2d'), g = tex.getContext('2d'), shape = q => { q.beginPath(); for (let i = 0; i < o.p.length; i += 2) q.lineTo(o.p[i], o.p[i + 1]); q.closePath(); }; c.width = tex.width; c.height = tex.height;
+    h.scale(c.width / IW, c.height / IH); shape(h); h.save(); h.clip(); h.drawImage(tex, 0, 0, IW, IH); h.restore();
+    const K = o.kata, S = o.sode, [bx, by] = o.c; g.save(); g.setTransform(tex.width / IW, 0, 0, tex.height / IH, 0, 0); shape(g); g.clip(); g.clearRect(0, 0, IW, IH); g.lineJoin = g.lineCap = 'round';
+    const body = () => { g.beginPath(); g.moveTo(K[0], K[1]); g.quadraticCurveTo(K[2], K[3], K[4], K[5]); g.lineTo(K[4], by + 20); g.lineTo(bx + 40, by + 20); g.lineTo(bx + 40, K[1]); g.closePath(); };
+    g.save(); body(); g.clip(); g.fillStyle = '#708d68'; g.fillRect(0, 0, IW, IH); g.beginPath(); g.moveTo(S[0], S[1] - 20); g.lineTo(S[0], S[1]); g.quadraticCurveTo(S[2], S[3], S[4], S[5]); g.lineTo(0, S[5]); g.lineTo(0, S[1] - 20); g.fillStyle = '#f8f6f1'; g.fill(); g.restore();
+    g.lineWidth = o.w; g.strokeStyle = '#51614c'; g.beginPath(); g.moveTo(S[0], S[1]); g.quadraticCurveTo(S[2], S[3], S[4], S[5]); g.stroke(); g.lineWidth = o.w * 1.2; g.strokeStyle = '#46584a'; g.beginPath(); g.moveTo(K[0], K[1]); g.quadraticCurveTo(K[2], K[3], K[4], K[5]); g.stroke(); g.restore();
+    g.save(); g.setTransform(tex.width / IW, 0, 0, tex.height / IH, 0, 0); g.globalCompositeOperation = 'destination-over'; body(); g.clip(); g.fillStyle = '#708d68'; g.fillRect(S[0], 0, IW, IH); g.restore(); return c;      // 切り口のうすいすき間をうめる
+  }
+  Person.prototype.stamp = function (g) { g.drawImage(glc, 0, 0, this.wh[0], this.wh[1], -PAD.l, -PAD.t, SW, SH); };      // いま描いた体を、もう一度描く
   function texture(im, cut, clip, er) {
     const c = document.createElement('canvas'); c.width = 720; c.height = 828; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.scale(720 / IW, 828 / IH);
     if (clip) { g.beginPath(); clip.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.clip(); } g.drawImage(im, 0, 0, IW, IH); if (cut) g.clearRect(...cut); if (er) g.clearRect(380, 0, 120, er); return c;
   }
+  // ========== 五星三心占いの12人（丸い絵） ==========
+  // もとの絵（img/gogyo-*.png）は背景つきなので、キャラクターだけを切り分けて、うしろをまわりの色でうめてから動かす。
+  // 場所の数字は、絵を 272×272 と見たときのもの。out:まわりの形 c:回す中心 a,b:左右の腕や羽 hair:しっぽ・足など c:持ち物 base:足もと
+  const GK = 500 / 272;
+  const R3 = {
+    gold_compass: { base: 266, n: [140, 215], h: [140, 130], e: [[115, 138], [170, 129]],
+      out: [85, 22, 92, 10, 108, 8, 118, 18, 120, 30, 150, 32, 178, 45, 190, 70, 217, 82, 215, 95, 205, 99, 212, 125, 222, 119, 226, 110, 240, 99, 262, 87, 269, 92, 263, 108, 267, 120, 265, 135, 250, 144, 232, 143, 214, 154, 212, 170, 201, 196, 188, 212, 192, 221, 215, 221, 219, 236, 205, 244, 190, 252, 178, 260, 170, 252, 172, 236, 160, 219, 140, 221, 115, 219, 111, 231, 110, 250, 107, 265, 90, 269, 74, 266, 73, 245, 79, 235, 79, 215, 85, 209, 66, 190, 59, 182, 60, 200, 52, 216, 30, 217, 18, 202, 18, 185, 28, 172, 44, 168, 51, 154, 66, 148, 56, 141, 33, 143, 34, 130, 47, 112, 53, 85, 64, 59, 81, 41, 92, 32],
+      a: [[14, 164, 40, 162, 50, 150, 74, 147, 76, 168, 63, 180, 62, 218, 16, 218], [70, 157]], b: [[212, 116, 226, 106, 262, 82, 272, 88, 270, 134, 250, 148, 212, 158], [211, 143]], c: [[160, 220, 190, 214, 222, 219, 222, 240, 178, 264, 166, 252], [172, 214]], hair: [[76, 218, 114, 222, 112, 270, 70, 270], [98, 214]] },
+    gold_phoenix: { base: 252, n: [150, 190], h: [155, 90],
+      out: [0, 16, 14, 20, 40, 46, 70, 70, 95, 90, 110, 116, 113, 124, 118, 110, 119, 92, 103, 77, 106, 61, 119, 63, 116, 45, 121, 20, 135, 11, 141, 27, 166, 41, 186, 57, 197, 74, 199, 98, 195, 118, 212, 107, 235, 87, 264, 60, 272, 58, 272, 105, 264, 132, 250, 157, 225, 172, 200, 174, 190, 167, 183, 181, 176, 197, 192, 197, 206, 204, 201, 219, 185, 223, 165, 213, 151, 215, 154, 252, 135, 252, 117, 240, 114, 223, 111, 214, 96, 236, 76, 252, 50, 259, 25, 253, 0, 238, 0, 197, 30, 194, 55, 183, 70, 188, 90, 188, 104, 179, 100, 171, 80, 168, 55, 171, 39, 157, 19, 132, 4, 107, 0, 90],
+      a: [[-5, 10, 20, 18, 72, 68, 113, 112, 121, 150, 102, 174, 50, 175, -5, 112], [119, 150]], b: [[190, 126, 230, 83, 275, 50, 275, 132, 230, 178, 188, 172], [186, 155]], hair: [[-5, 190, 60, 180, 106, 180, 113, 206, 80, 257, 20, 262, -5, 240], [113, 190]] },
+    gold_indian: { base: 260, n: [130, 168], h: [135, 110],
+      out: [61, 60, 64, 29, 78, 26, 97, 40, 99, 20, 112, 8, 123, 26, 135, 10, 152, 2, 159, 14, 178, 14, 186, 22, 182, 40, 200, 33, 214, 39, 212, 75, 201, 100, 198, 118, 207, 130, 202, 141, 214, 147, 212, 164, 196, 170, 171, 177, 173, 187, 200, 178, 215, 163, 235, 146, 248, 164, 248, 196, 231, 222, 200, 234, 182, 230, 192, 245, 190, 262, 171, 262, 159, 247, 135, 242, 115, 240, 99, 254, 85, 258, 60, 240, 58, 224, 77, 220, 89, 214, 90, 186, 84, 174, 59, 167, 46, 156, 50, 141, 71, 143, 67, 133, 54, 122, 58, 109, 66, 100, 62, 80],
+      a: [[42, 138, 72, 142, 98, 162, 94, 184, 58, 172], [93, 168]], b: [[166, 158, 192, 144, 218, 144, 216, 168, 170, 180], [166, 168]], hair: [[172, 190, 205, 175, 235, 143, 252, 165, 250, 200, 226, 230, 180, 234], [172, 212]], c: [[56, 220, 90, 214, 108, 232, 92, 262, 56, 244], [108, 224]] },
+    gold_clock: { base: 262, n: [142, 215], h: [140, 135], e: [[112, 133], [160, 136]],
+      out: [119, 30, 129, 13, 150, 8, 173, 14, 184, 30, 180, 48, 167, 57, 190, 67, 211, 84, 223, 109, 227, 126, 231, 116, 240, 106, 258, 104, 271, 113, 272, 134, 255, 144, 245, 150, 228, 164, 216, 167, 209, 186, 193, 209, 187, 216, 202, 235, 200, 256, 185, 264, 168, 257, 163, 236, 158, 224, 130, 226, 112, 221, 104, 230, 96, 247, 78, 254, 60, 240, 54, 222, 69, 213, 87, 213, 88, 206, 70, 185, 60, 166, 58, 151, 44, 142, 36, 134, 18, 127, 10, 108, 12, 91, 28, 86, 46, 90, 56, 111, 62, 121, 67, 104, 84, 79, 109, 63, 137, 57, 124, 48],
+      a: [[5, 82, 50, 84, 65, 122, 65, 154, 40, 146, 5, 130], [64, 147]], b: [[226, 124, 236, 102, 275, 100, 275, 140, 246, 154, 214, 170, 212, 150], [214, 160]], c: [[156, 224, 188, 216, 206, 235, 202, 267, 162, 264], [170, 219]], hair: [[50, 212, 90, 211, 110, 223, 97, 252, 58, 257], [103, 217]] },
+    gold_chameleon: { base: 268, n: [130, 165], h: [155, 100],
+      out: [104, 42, 108, 25, 125, 18, 143, 28, 166, 46, 181, 56, 197, 64, 214, 70, 217, 82, 226, 78, 245, 72, 266, 78, 272, 92, 270, 122, 251, 138, 234, 142, 232, 156, 224, 169, 209, 188, 196, 182, 200, 171, 180, 174, 160, 174, 154, 178, 162, 188, 160, 204, 150, 212, 130, 208, 118, 200, 102, 202, 100, 216, 99, 241, 87, 264, 60, 272, 39, 265, 26, 241, 18, 216, 18, 180, 20, 150, 33, 119, 58, 88, 79, 74, 98, 71, 100, 60],
+      b: [[165, 150, 198, 146, 216, 116, 216, 74, 275, 66, 275, 144, 238, 148, 212, 194, 170, 180], [165, 164]] },
+    gold_dolphin: { base: 262, n: [180, 170], h: [90, 95],
+      out: [16, 108, 24, 96, 39, 94, 41, 79, 59, 53, 85, 38, 115, 32, 145, 38, 165, 42, 190, 34, 216, 38, 220, 50, 207, 62, 202, 75, 214, 100, 222, 130, 222, 165, 214, 195, 216, 209, 227, 224, 232, 256, 225, 267, 210, 261, 195, 245, 175, 241, 155, 245, 142, 240, 148, 221, 165, 208, 181, 204, 186, 190, 181, 171, 165, 171, 140, 165, 117, 163, 102, 187, 91, 188, 80, 174, 76, 160, 77, 148, 55, 153, 42, 142, 46, 127, 56, 120, 30, 121],
+      hair: [[136, 204, 180, 202, 216, 200, 238, 268, 200, 268, 136, 250], [201, 200]], a: [[74, 146, 118, 160, 102, 192, 86, 192], [98, 152]] },
+    silver_compass: { base: 262, n: [140, 200], h: [140, 140],
+      out: [98, 38, 124, 28, 160, 12, 173, 14, 201, 36, 234, 57, 233, 80, 243, 116, 225, 123, 218, 102, 216, 80, 202, 83, 214, 100, 228, 130, 228, 166, 218, 186, 207, 206, 191, 217, 177, 224, 173, 229, 178, 257, 165, 258, 135, 255, 100, 265, 74, 253, 38, 242, 36, 216, 22, 206, 22, 184, 32, 178, 24, 160, 13, 145, 21, 136, 40, 152, 58, 156, 54, 140, 58, 111, 74, 87, 94, 71, 123, 60, 126, 52, 104, 47],
+      c: [[8, 132, 60, 156, 105, 172, 165, 161, 172, 188, 192, 195, 190, 224, 175, 230, 180, 262, 100, 268, 34, 246, 18, 208], [100, 262]], hair: [[214, 56, 238, 56, 248, 118, 220, 126], [226, 60]],
+      piece: { c: [133, 141], p: [101, 172, 106, 160, 121, 137, 136, 118, 156, 109, 174, 102, 168, 120, 150, 143, 134, 160, 112, 174], fill: 1 } },
+    silver_phoenix: { base: 272, n: [120, 185], h: [115, 80],
+      out: [0, 10, 13, 28, 41, 58, 57, 88, 73, 113, 84, 124, 86, 110, 90, 102, 74, 101, 67, 90, 78, 74, 86, 64, 100, 44, 119, 28, 131, 7, 139, 22, 157, 15, 153, 33, 165, 39, 157, 60, 152, 85, 154, 106, 152, 116, 165, 102, 190, 77, 215, 52, 245, 37, 272, 26, 272, 64, 264, 91, 252, 121, 242, 147, 226, 163, 205, 171, 183, 174, 187, 183, 211, 193, 234, 213, 248, 240, 252, 272, 148, 272, 146, 250, 139, 261, 122, 261, 115, 246, 122, 232, 125, 221, 115, 215, 103, 221, 108, 238, 96, 249, 80, 242, 79, 224, 92, 214, 95, 200, 86, 186, 78, 167, 64, 163, 39, 153, 18, 132, 3, 102, 0, 80],
+      a: [[-5, 5, 15, 25, 57, 86, 89, 126, 86, 164, 40, 160, -5, 112], [89, 145]], b: [[146, 134, 190, 74, 250, 32, 276, 22, 276, 92, 232, 170, 180, 178, 150, 166], [149, 150]], hair: [[165, 180, 210, 188, 254, 240, 256, 276, 146, 276], [166, 186]] },
+    silver_indian: { base: 268, n: [135, 172], h: [145, 120],
+      out: [73, 58, 78, 40, 92, 41, 113, 60, 140, 56, 154, 60, 160, 45, 178, 20, 197, 11, 203, 28, 198, 48, 208, 47, 219, 57, 215, 85, 215, 117, 225, 140, 214, 157, 193, 169, 200, 183, 214, 176, 235, 165, 264, 165, 265, 186, 253, 217, 227, 248, 201, 257, 182, 261, 171, 272, 145, 271, 134, 259, 115, 261, 100, 268, 79, 265, 67, 246, 70, 226, 89, 220, 95, 210, 74, 208, 76, 267, 60, 267, 53, 206, 39, 200, 39, 179, 45, 172, 39, 156, 21, 181, 11, 181, 13, 149, 26, 129, 18, 106, 11, 85, 25, 41, 37, 48, 53, 75, 51, 100, 53, 125, 58, 169, 72, 175, 92, 173, 79, 161, 57, 142, 55, 130, 70, 118, 69, 90, 75, 72],
+      a: [[5, 40, 52, 40, 56, 120, 60, 167, 92, 172, 100, 208, 80, 212, 80, 272, 52, 272, 36, 206, 5, 184], [100, 190]], hair: [[197, 186, 235, 162, 270, 162, 266, 200, 226, 254, 197, 258], [198, 226]] },
+    silver_clock: { base: 262, n: [140, 215], h: [138, 135],
+      out: [120, 35, 128, 13, 150, 7, 172, 16, 181, 35, 174, 52, 163, 55, 186, 63, 212, 88, 229, 124, 231, 161, 220, 197, 200, 227, 181, 237, 172, 257, 156, 265, 135, 265, 120, 252, 116, 242, 100, 240, 86, 242, 73, 255, 54, 255, 43, 239, 41, 221, 51, 215, 38, 209, 35, 195, 43, 180, 56, 180, 48, 161, 45, 135, 56, 104, 78, 76, 109, 60, 138, 55, 123, 49],
+      c: [[34, 184, 60, 178, 122, 181, 140, 200, 132, 222, 110, 239, 72, 238, 38, 216], [94, 236]] },
+    silver_chameleon: { base: 266, n: [150, 165], h: [125, 110],
+      out: [76, 78, 80, 60, 109, 46, 134, 26, 155, 19, 172, 33, 177, 60, 178, 78, 189, 75, 207, 90, 228, 104, 243, 129, 253, 159, 258, 200, 258, 236, 242, 262, 215, 271, 188, 261, 178, 243, 166, 236, 162, 247, 140, 261, 110, 251, 60, 243, 45, 237, 45, 226, 59, 215, 52, 200, 43, 191, 43, 171, 47, 165, 38, 150, 46, 139, 78, 150, 74, 139, 71, 121, 58, 114, 49, 95, 56, 78],
+      c: [[36, 136, 50, 138, 82, 157, 140, 145, 154, 165, 164, 180, 166, 200, 150, 206, 105, 230, 58, 216, 40, 194], [105, 226]] },
+    silver_dolphin: { base: 250, n: [185, 170], h: [85, 100], e: [[86, 102], null], lid: [178, 184, 196],
+      out: [0, 121, 9, 114, 26, 106, 28, 89, 43, 63, 75, 48, 105, 44, 140, 50, 165, 44, 206, 39, 215, 50, 204, 63, 198, 73, 212, 94, 224, 124, 230, 160, 228, 189, 234, 203, 257, 213, 271, 246, 256, 253, 235, 243, 222, 241, 211, 248, 189, 255, 177, 241, 186, 223, 200, 211, 198, 197, 184, 183, 170, 188, 160, 191, 137, 175, 120, 168, 102, 165, 94, 192, 82, 199, 68, 187, 61, 162, 40, 151, 20, 145, 2, 136],
+      hair: [[174, 214, 205, 198, 234, 198, 276, 248, 230, 248, 182, 260], [215, 199]] }
+  };
+  // 絵を、うしろ（キャラクターの所をまわりの色でうめたもの）と、キャラクターだけの絵に分ける
+  function unfold(d, n, know) {      // 分からない所（know が 0）を、まわりの色でなめらかにうめる
+    if (n <= 1) return d; const m = Math.ceil(n / 2), D = new Float32Array(m * m * 3), Kn = new Float32Array(m * m);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x, j = (y >> 1) * m + (x >> 1), k = know[i]; if (k) { Kn[j] += k; for (let c = 0; c < 3; c++) D[j * 3 + c] += d[i * 3 + c] * k; } }
+    let full = true; for (let j = 0; j < m * m; j++) { if (Kn[j]) { for (let c = 0; c < 3; c++) D[j * 3 + c] /= Kn[j]; Kn[j] = Math.min(1, Kn[j]); } else full = false; } if (!full) unfold(D, m, Kn);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x, k = know[i]; if (k >= 1) continue; const fx = cl(x / 2 - .25, 0, m - 1), fy = cl(y / 2 - .25, 0, m - 1), x0 = Math.floor(fx), y0 = Math.floor(fy), x1 = Math.min(m - 1, x0 + 1), y1 = Math.min(m - 1, y0 + 1), a = fx - x0, b = fy - y0; for (let c = 0; c < 3; c++) { const v = (D[(y0 * m + x0) * 3 + c] * (1 - a) + D[(y0 * m + x1) * 3 + c] * a) * (1 - b) + (D[(y1 * m + x0) * 3 + c] * (1 - a) + D[(y1 * m + x1) * 3 + c] * a) * b; d[i * 3 + c] = d[i * 3 + c] * k + v * (1 - k); } }
+    return d;
+  }
+  function split(im, shape, near) {      // shape の中と外に分ける。near があるときは、その形の中だけをうめる色に使う
+    const n = 272, mk = () => { const c = document.createElement('canvas'); c.width = c.height = n; return c; }, A = mk(), B = mk(), a = A.getContext('2d'), b = B.getContext('2d'); a.drawImage(im, 0, 0, n, n);
+    const s = a.getImageData(0, 0, n, n), p = s.data, d = new Float32Array(n * n * 3), know = new Float32Array(n * n), al = new Float32Array(n * n);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x, q = inside(shape, x + .5, y + .5); al[i] = near ? ss(-1.2, 1.2, q) : ss(-2.6, -.4, q); know[i] = q < (near ? -1.5 : -6) && p[i * 4 + 3] > 200 && (!near || inside(near, x + .5, y + .5) > 4) ? 1 : 0; for (let c = 0; c < 3; c++) d[i * 3 + c] = p[i * 4 + c]; }
+    unfold(d, n, know); const o = b.createImageData(n, n);
+    for (let i = 0; i < n * n; i++) { for (let c = 0; c < 3; c++) o.data[i * 4 + c] = near && !(al[i] > 0) ? p[i * 4 + c] : d[i * 3 + c]; o.data[i * 4 + 3] = near ? p[i * 4 + 3] : 255; if (near && al[i] > 0 && al[i] < 1) for (let c = 0; c < 3; c++) o.data[i * 4 + c] = d[i * 3 + c] * al[i] + p[i * 4 + c] * (1 - al[i]); p[i * 4 + 3] *= al[i]; }
+    b.putImageData(o, 0, 0); a.putImageData(s, 0, 0); return { cut: A, rest: B };
+  }
+  function medal(im, id) {
+    const r = R3[id], x = q => q.map(v => v * GK), arm = q => q && [x(q[0]), x(q[1])], one = split(im, r.out), rig = { whole: 1, h: x(r.h), n: x(r.n), e: r.e && r.e.map(e => e && x(e)), lid: r.lid };
+    ['a', 'b', 'c', 'hair'].forEach(k => { if (r[k]) rig[k] = arm(r[k]); }); let body = one.cut, piece = null; if (r.piece) { const two = split(body, r.piece.p, r.out); body = two.rest; piece = two.cut; }
+    const tex = document.createElement('canvas'); tex.width = 720; tex.height = 828; const g = tex.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(body, 0, 0, 720, 720);
+    const p = new Person(rig, .85, id, tex, false); p.base = r.base * GK; p.top = 20; p.piece = piece; p.pc = r.piece && x(r.piece.c); p.medal = 1; return { p, back: one.rest };
+  }
+  function drawMedal(g, ch, v) {
+    const p = ch.people[0], q = p.q, A = p.act; g.save(); g.beginPath(); g.arc(250, 250, 249, 0, T); g.clip(); g.imageSmoothingQuality = 'high'; g.drawImage(ch.back, 0, 0, 500, 500); if (A.back) { g.save(); A.back(g, v, p); g.restore(); }
+    g.save(); const mx = 250, my = 262; g.translate(mx + (q.mx || 0), my + (q.my || 0)); g.rotate(q.rot || 0); if (q.zoom) g.scale(1 + q.zoom, 1 + q.zoom); g.translate(-mx, -my); if (A.under) { g.save(); A.under(g, v, p); g.restore(); } p.drawBody(g); if (A.over) { g.save(); A.over(g, v, p); g.restore(); } g.restore();
+    if (A.near) { g.save(); A.near(g, v, p); g.restore(); } g.restore(); if (A.front) { g.save(); A.front(g, v, p); g.restore(); }
+  }
+  const M = (x, y) => [x * GK, y * GK];
+  const splash = (g, x, y, n, u, w, h, col) => { for (let i = 0; i < n; i++) { const d = (i / (n - 1) - .5) * 2, k = .6 + rnd(i) * .6; al(g, E(u) * 1.6, () => drop(g, x + d * w * u * k, y - 4 * h * u * (1 - u) * k * (1.1 - Math.abs(d) * .4), (6 + rnd(i + 5) * 7), col[i % col.length], d * u * 2)); } };
+  const wave = (g, y, amp, ph, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(-5, 510); for (let x = -5; x <= 505; x += 10) g.lineTo(x, y + amp * Math.sin(x / 500 * T * 2 + ph)); g.lineTo(505, 510); g.fill(); };
+  Object.assign(ACT, {
+    gold_compass: { smile: 1, name: '出発、進行！', about: '元気に足ぶみしてから、行き先をビシッと指さす。まっすぐ進む隊長さん',
+      pose: v => { const w = Math.sin(part(v, 0, .5) * T * 2), k = hold(v, 0, .04, .46, .52), p = hold(v, .5, .6, .86, .98); return { rot: .06 * w * k, my: -12 * Math.abs(w) * k - 16 * p + 8 * E(part(v, .48, .56)), a: .4 * w * k + .5 * p, b: .3 * w * k - .22 * p, bs: 1 + .16 * p, c: -.3 * Math.max(0, w) * k + .1 * p, ha: .3 * Math.max(0, -w) * k, sq: -.05 * E(part(v, .46, .56)) + .03 * p, bl: E(part(v, .5, .58)) }; },
+      near(g, v) { for (let i = 0; i < 4; i++) { const u = part(v, .1 + i * .11, .26 + i * .11), x = i % 2 ? 190 : 330; al(g, E(u) * .7, () => { disc(g, x - 24 * u, 484, 10 + 12 * u, '#fff1cc'); disc(g, x + 24 * u, 486, 8 + 11 * u, '#fff1cc'); }); } },
+      front(g, v) { const u = part(v, .56, .84); al(g, E(u) * 1.5, () => { kira(g, 452, 150, 42 * E(u), '#ffd23f', u); }); word(g, '出発！', 150, 40, 58, '#a4520c', pop(v, .56, .95), -.08); } },
+    silver_compass: { name: 'ここだ！', about: '針をくるくる回して、じっくり調べる。答えが見つかって、ぴたっと止まる',
+      pose: v => { const s = hold(v, .02, .1, .5, .58), p = hold(v, .58, .66, .86, .98); return { needle: T * 3 * eio(part(v, .02, .6)) + .25 * Math.sin(part(v, .6, .84) * T * 2.5) * (1 - part(v, .6, .84)), c: .035 * Math.sin(v * T * 6) * s, cy: -7 * p, rot: .035 * Math.sin(v * T * 2) * s - .05 * p, my: -20 * E(part(v, .58, .76)), ha: .3 * Math.sin(v * T * 2 - .6) + .25 * p, sq: -.04 * E(part(v, .52, .6)) }; },
+      over(g, v, p) { const [x, y] = p.pc, [X, Y] = p.at(x, y); g.beginPath(); g.moveTo(0, 0); g.lineTo(500, 0); g.lineTo(500, 292 + p.q.cy); g.lineTo(306, 298 + p.q.cy); g.lineTo(188, 314 + p.q.cy); g.lineTo(90, 284 + p.q.cy); g.lineTo(0, 284); g.clip(); g.translate(X, Y); g.rotate(p.q.needle); g.drawImage(p.piece, -x, -y, 500, 500); },
+      front(g, v) { const q = pop(v, .1, .5); word(g, '？', 60, 130, 62, '#5b78c9', q, -.2); word(g, 'ここだ！', 175, 34, 56, '#33519e', pop(v, .6, .96), -.05); const u = part(v, .6, .86); al(g, E(u) * 1.5, () => { for (let i = 0; i < 6; i++) { const a = i / 6 * T; kira(g, 245 + Math.cos(a) * (90 + 110 * u), 250 + Math.sin(a) * (90 + 90 * u), 20, '#a9c8ff', u); } }); } },
+    gold_phoenix: { name: '炎のはばたき', about: '大きな羽をばさっ、ばさっ。熱い思いで、火の粉をちらして舞い上がる',
+      pose: v => { const w = Math.sin(v * T * 3); return { a: .3 * w, b: -.3 * w, my: 16 * Math.sin(v * T * 3 + 1.2) - 12, ha: .14 * Math.sin(v * T * 2), hr: .05 * Math.sin(v * T), sq: .02 * w }; },
+      back(g, v) { glow(g, 270, 270, 260, '#ffb347', .5 + .3 * Math.sin(v * T * 2)); [[60, 100], [430, 130], [370, 95]].forEach(([x, w], i) => al(g, .7, () => flame(g, x, 520, w, 150 + 40 * Math.sin(v * T * 2 + i * 2), v, FIRE, i * 2))); },
+      near(g, v) { for (let i = 0; i < 12; i++) { const u = (v + rnd(i)) % 1; al(g, E(u), () => disc(g, 40 + rnd(i + 20) * 420 + 20 * Math.sin(u * 7 + i), 500 - 470 * u, (7 + 6 * rnd(i + 3)) * (1 - u * .5), i % 2 ? '#ffe08a' : '#ff8a3d')); } } },
+    silver_phoenix: { name: '銀の羽ばたき', about: 'ゆったり、気高くはばたく。銀の羽がきらきら舞いおりる',
+      pose: v => { const w = Math.sin(v * T); return { a: .22 * w, b: -.22 * w, my: 13 * Math.sin(v * T + 1.3) - 6, ha: .07 * Math.sin(v * T - .8), hr: .05 * Math.sin(v * T + .5) }; },
+      back(g, v) { glow(g, 250, 240, 260, '#bcd4ff', .4 + .3 * Math.sin(v * T)); },
+      near(g, v) { for (let i = 0; i < 8; i++) { const u = (v + i / 8) % 1, x = 40 + rnd(i + 11) * 420 + 28 * Math.sin(u * T + i); al(g, E(u), () => { g.save(); g.translate(x, 520 * u - 10); g.rotate(.7 * Math.sin(u * T + i) + .6); g.beginPath(); g.moveTo(0, -22); g.quadraticCurveTo(13, -4, 0, 20); g.quadraticCurveTo(-13, -4, 0, -22); g.fillStyle = '#f3f7ff'; g.fill(); g.strokeStyle = '#8fa3cc'; g.lineWidth = 2; g.stroke(); g.beginPath(); g.moveTo(0, -16); g.lineTo(0, 27); g.stroke(); g.restore(); }); } [[90, 90, .1], [400, 150, .45], [130, 380, .7]].forEach(([x, y, t]) => { const u = (v - t + 1) % 1 / .4; if (u < 1) kira(g, x, y, 28 * E(u), '#a9c8ff', u); }); } },
+    gold_indian: { name: 'ノリノリダンス', about: '右へ左へ、しっぽもふりふり。音楽にのって、みんなを楽しくする',
+      pose: v => { const s = Math.sin(v * T * 2), h = Math.abs(Math.sin(v * T * 2)); return { rot: .12 * s, mx: 24 * s, my: -34 * h, a: .3 * Math.sin(v * T * 4) - .1, b: -.3 * Math.sin(v * T * 4) + .1, ha: .32 * Math.sin(v * T * 4 + .8), c: .25 * Math.max(0, s), hr: -.07 * s, sq: .06 * h - .04 }; },
+      near(g, v) { ['#ff7f8f', '#4aa8e8', '#ffffff', '#7ac74f', '#ff7f8f', '#4aa8e8'].forEach((c, i) => { const u = (v + i / 6) % 1; al(g, E(u) * 1.3, () => note(g, [45, 450, 90, 410, 30, 465][i] + 14 * Math.sin(u * 9), 460 - 400 * u, 26, c, i % 2)); }); },
+      front(g, v) { word(g, 'ランラン♪', 250, 484, 42, '#b4560f', pop(v, .08, .92), .04 * Math.sin(v * T * 4)); } },
+    silver_indian: { name: 'とん、とん', about: 'やりで地面をとん、とん。しっぽをふって、マイペースにごあいさつ',
+      pose: v => { const t = q => { const u = part(v, q, q + .24); return u < .7 ? eio(u / .7) : 1 - eio((u - .7) / .3); }, k = t(.04) + t(.3), g = hold(v, .56, .64, .88, .98); return { ay: -36 * k, a: .05 * k + .12 * Math.sin(v * T * 4) * g, hr: -.04 * k + .12 * g, hx: 6 * g, ha: .28 * Math.sin(v * T * 2), bend: .04 * g, sq: -.03 * E(part(v, .26, .32)) - .03 * E(part(v, .52, .58)), my: -8 * g }; },
+      near(g, v) { [.27, .53].forEach(t => { const u = part(v, t, t + .16); al(g, E(u), () => { g.strokeStyle = '#ffffff'; g.lineWidth = 6; g.beginPath(); g.ellipse(126, 490, 20 + 46 * u, 7 + 12 * u, 0, 0, T); g.stroke(); }); }); },
+      front(g, v) { word(g, 'とん', 70, 424, 44, '#4a5fa5', pop(v, .27, .44), -.12); word(g, 'とん', 210, 470, 44, '#4a5fa5', pop(v, .53, .68), .1); const u = part(v, .6, .95); al(g, E(u) * 1.4, () => { heart(g, 435, 190 - 50 * u, 24, '#ff9db5', .2 * Math.sin(u * 8)); kira(g, 66, 92, 40 * E(u), '#9fe0ff', u); }); } },
+    gold_clock: { smile: 1, name: '時間だよ、ジリリリ！', about: 'チックタックとゆれてから、ジリリリとふるえて大はしゃぎ。みんなに元気をくばる',
+      pose: v => { const t = hold(v, 0, .05, .46, .52), r = hold(v, .52, .56, .82, .9), s = Math.sin(part(v, 0, .5) * T * 2); return { rot: .13 * s * t + .05 * Math.sin(v * T * 22) * r, my: -30 * r, a: -.12 * s * t + .3 * Math.sin(v * T * 10) * r, b: -.12 * s * t - .3 * Math.sin(v * T * 10) * r, c: -.22 * r, ha: .22 * r, sq: -.06 * E(part(v, .46, .55)) + .03 * r, bl: r }; },
+      front(g, v) { word(g, 'チック', 88, 60, 40, '#a4620c', pop(v, .06, .24), -.15); word(g, 'タック', 412, 60, 40, '#a4620c', pop(v, .3, .48), .15); word(g, 'ジリリリ！', 250, 26 + 3 * Math.sin(v * T * 20), 54, '#d64a1a', pop(v, .54, .9), .03 * Math.sin(v * T * 18)); const r = hold(v, .54, .58, .8, .88); al(g, r, () => { g.strokeStyle = '#fff'; g.lineWidth = 9; g.lineCap = 'round'; [0, 1, 2].forEach(i => [-1, 1].forEach(d => { g.beginPath(); const x = 250 + d * (232 - i * 8), y = 210 + i * 46 - 46, q = 7 * Math.sin(v * T * 16 + i); g.moveTo(x + q, y); g.lineTo(x - d * 26 + q, y + 8); g.stroke(); })); }); } },
+    silver_clock: { name: '夜のひととき', about: 'カップを持ち上げて、ゆっくりひと口。ほっとして、湯気がふんわり',
+      pose: v => { const k = hold(v, .08, .28, .5, .68), n = hold(v, .66, .76, .9, .99); return { cy: -27 * k, cx: 13 * k, c: -.05 * k, rot: -.075 * k + .04 * Math.sin(part(v, .66, .99) * T) , sq: .025 * E(part(v, .3, .52)) - .03 * n, my: -9 * k }; },
+      near(g, v) { const k = hold(v, .08, .28, .5, .68); for (let i = 0; i < 3; i++) { al(g, .75, () => { g.strokeStyle = '#ffffff'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); for (let j = 0; j <= 12; j++) { const u = j / 12; g.lineTo(140 + i * 30 + 10 * k + Math.sin(u * 6 - v * T * 2 + i) * 9 * u, 326 - 34 * k - u * 62); } g.globalAlpha *= .8 * (1 - k * .8); g.stroke(); }); } [[70, 330, 0], [440, 100, .4], [60, 210, .7]].forEach(([x, y, t]) => { const u = (v - t + 1) % 1 / .5; if (u < 1) kira(g, x, y, 24 * E(u), '#ffe9a8', u); }); },
+      front(g, v) { word(g, 'ほっ…', 400, 60, 50, '#6a4fa3', pop(v, .66, .97), .08); const u = part(v, .66, .98); al(g, E(u) * 1.4, () => heart(g, 400 + 8 * Math.sin(u * 7), 150 - 40 * u, 20, '#f7b3c8', 0)); } },
+    gold_chameleon: { name: 'ペロッとキャッチ', about: '虫めがねで見つけた星に、舌をのばしてペロッ。器用で、ねらったものはのがさない',
+      star: [92, 62], lick: v => { const u = part(v, .42, .62); return u < .4 ? eio(u / .4) : 1 - eio((u - .4) / .6); },
+      pose(v) { const s = hold(v, .04, .16, .34, .42), l = this.lick(v), y = hold(v, .64, .7, .88, .97); return { b: .1 * Math.sin(v * T * 2) * s - .1 * l, bx: -22 * s, by: 8 * Math.sin(v * T * 3) * s, hr: -.05 * s + .07 * l + .05 * Math.sin(v * T * 5) * y, hx: -5 * s, hy: 5 * y, bend: -.035 * s + .02 * y }; },
+      near(g, v, o) { const l = this.lick(v), hit = v > .5, [mx, my] = o.at(...M(168, 124)), sx = 385, sy = 56; const tx = mx + (sx - mx) * l, ty = my + (sy - my) * l; const got = part(v, .5, .62); if (l > .02) { g.lineCap = 'round'; g.strokeStyle = '#b8323f'; g.lineWidth = 19; g.beginPath(); g.moveTo(mx, my); g.quadraticCurveTo(mx + (tx - mx) * .6, my + (ty - my) * .35, tx, ty); g.stroke(); g.strokeStyle = '#ff7d8c'; g.lineWidth = 12; g.stroke(); disc(g, tx, ty, 14, '#ff7d8c'); }
+        if (v < .64) { const x = hit ? tx : sx, y = hit ? ty : sy + 6 * Math.sin(v * T * 3), k = boing(part(v, .06, .2)); star(g, x, y, 5, 30 * k * (1 - got * .5), 14 * k * (1 - got * .5), '#fff', v * 3); star(g, x, y, 5, 23 * k * (1 - got * .5), 11 * k * (1 - got * .5), '#ffb52e', v * 3); } },
+      front(g, v) { word(g, 'ペロッ', 130, 52, 54, '#b4560f', pop(v, .44, .66), -.1); word(g, 'うまっ！', 390, 60, 46, '#b4560f', pop(v, .7, .97), .08); } },
+    silver_chameleon: { name: '読むと色が変わる', about: '本を「ふむふむ」。わかったとたん、体の色がしゅわっと変わる物知りさん',
+      pose: v => { const r = hold(v, .02, .1, .44, .52), k = hold(v, .52, .6, .86, .98); return { hr: .04 * Math.sin(v * T * 4) * r - .07 * k, hx: 6 * Math.sin(v * T * 2) * r, hy: 9 * r - 10 * k, cy: 5 * Math.sin(v * T * 4) * r - 9 * k, c: .03 * k, lift: 12 * k, my: -8 * E(part(v, .52, .68)) }; },
+      over(g, v, o) { const k = hold(v, .5, .6, .84, .97); if (!k) return; const w = 360, c = this.cv || (this.cv = document.createElement('canvas')); c.width = c.height = w; const q = c.getContext('2d'), h = (part(v, .5, .97) * 300 + 90) % 360; q.setTransform(w / 500, 0, 0, w / 500, 0, 0); o.stamp(q); q.globalCompositeOperation = 'source-atop'; const gr = q.createLinearGradient(60, 0, 440, 480); [0, .5, 1].forEach(p => gr.addColorStop(p, `hsl(${h + p * 120},85%,55%)`)); q.fillStyle = gr; q.fillRect(0, 0, 500, 500); q.globalCompositeOperation = 'destination-out'; q.beginPath(); const B = R3.silver_chameleon.c[0]; for (let i = 0; i < B.length; i += 2) q.lineTo(B[i] * GK, B[i + 1] * GK + (o.q.cy || 0)); q.fill(); q.beginPath(); [[44, 224], [80, 212], [100, 226], [150, 226], [172, 238], [150, 266], [44, 248]].forEach(([x, y]) => q.lineTo(x * GK, y * GK)); q.fill(); [[78, 103], [135, 105]].forEach(([x, y]) => { const [X, Y] = o.at(x * GK, y * GK); q.beginPath(); q.arc(X, Y, 33, 0, T); q.fill(); }); g.globalAlpha *= .8 * k; g.globalCompositeOperation = 'soft-light'; g.drawImage(c, 0, 0, 500, 500); g.globalAlpha *= .55; g.globalCompositeOperation = 'source-over'; g.drawImage(c, 0, 0, 500, 500); },
+      front(g, v) { word(g, 'ふむふむ', 110, 72, 40, '#4a5fa5', pop(v, .06, .46), -.1); word(g, 'なるほど！', 180, 34, 50, '#7a3fb0', pop(v, .56, .96), -.04); const u = part(v, .54, .82); al(g, E(u) * 1.5, () => { for (let i = 0; i < 7; i++) { const a = i / 7 * T + .3; kira(g, 260 + Math.cos(a) * (120 + 110 * u), 260 + Math.sin(a) * (110 + 100 * u), 20, KAMI[i % 6], u); } }); } },
+    gold_dolphin: { name: 'ザッパーン！', about: '水の中から、弓なりに大ジャンプ。しぶきを上げて、思いきり遊ぶ',
+      pose: v => { const u = part(v, .05, .95), h = 4 * u * (1 - u); return { my: 310 - 375 * h, mx: 60 - 120 * u, rot: .85 - 1.35 * u, ha: .25 * Math.sin(v * T * 3), a: .3 * Math.sin(v * T * 3), bend: 0 }; },
+      near(g, v) { wave(g, 424, 9, v * T, '#e9b84ee0'); wave(g, 446, 8, -v * T * 2, '#f6d57ae6'); wave(g, 470, 7, v * T + 2, '#e2a93ff0'); splash(g, 300, 432, 11, part(v, .08, .46), 170, 70, ['#fff3c4', '#ffe08a', '#ffffff']); splash(g, 190, 432, 13, part(v, .74, 1), 190, 60, ['#fff3c4', '#ffe08a', '#ffffff']); },
+      front(g, v) { word(g, 'ザッパーン！', 250, 34, 52, '#b4720c', pop(v, .3, .72), -.04); } },
+    silver_dolphin: { smile: 1, name: '波のりキュイ♪', about: '静かな波に、ゆらゆら乗る。にっこりして、ハートのあわをぷくぷく',
+      pose: v => ({ my: -14 + 16 * Math.sin(v * T), rot: .08 * Math.sin(v * T + 1.2), ha: .24 * Math.sin(v * T * 2), bl: hold(v, .5, .56, .8, .88) }),
+      near(g, v) { wave(g, 440, 9, v * T, '#6fb4dcd0'); wave(g, 464, 8, -v * T, '#9ad3eed8'); wave(g, 486, 6, v * T + 2, '#5a9fd0e8'); for (let i = 0; i < 6; i++) { const u = (v + i / 6) % 1, x = 70 - 16 * Math.sin(u * 7 + i) + (i % 3) * 22 - 20, y = 205 - 190 * u; al(g, E(u), () => { if (i % 2) heart(g, x, y, 15 + 5 * u, '#ff9ebc', .2 * Math.sin(u * 6)); else { g.strokeStyle = '#ffffff'; g.lineWidth = 4; g.beginPath(); g.arc(x, y, 9 + 8 * u, 0, T); g.stroke(); disc(g, x - 4, y - 4, 3, '#fff'); } }); } },
+      front(g, v) { word(g, 'キュイ♪', 330, 38, 50, '#2f74b0', pop(v, .5, .92), .06); } }
+  });
   const cache = {};
-  // key は 'saturn+:m' / 'saturn+:f' / 'saturn+'（2人の絵）
+  // 五星三心は 'gg:gold_compass'。六星の key は 'saturn+:m' / 'saturn+:f' / 'saturn+'（2人の絵）
   function load(key, dir) {
-    if (cache[key] && (!gl || !gl.isContextLost())) return cache[key]; if (gl && gl.isContextLost()) Object.keys(cache).forEach(c => delete cache[c]); const [k, sex] = key.split(':'), src = (dir || 'img/') + 'six-' + k.replace('+', 'p').replace('-', 'm') + (sex ? '-' + sex : '') + '.png';
+    if (cache[key] && (!gl || !gl.isContextLost())) return cache[key]; if (gl && gl.isContextLost()) Object.keys(cache).forEach(c => delete cache[c]);
+    if (key.startsWith('gg:')) { const id = key.slice(3); return cache[key] = new Promise((ok, ng) => { if (!R3[id]) return ng(new Error(id)); const im = new Image(); im.onerror = ng; im.onload = () => { try { if (!initGL()) throw new Error('WebGL'); const m = medal(im, id); ok({ key, people: [m.p], back: m.back, gl }); } catch (e) { ng(e); } }; im.src = (dir || 'img/') + 'gogyo-' + id + '.png'; }); }
+    const [k, sex] = key.split(':'), src = (dir || 'img/') + 'six-' + k.replace('+', 'p').replace('-', 'm') + (sex ? '-' + sex : '') + '.png';
     return cache[key] = new Promise((ok, ng) => { const im = new Image(); im.onerror = ng; im.onload = () => { if (!initGL()) return ng(new Error('WebGL')); let ps; if (sex) { const r = R1[k + sex]; ps = [new Person(r, 1, k + sex, texture(im, r.cut), false)]; } else { const d = R2[k], L = [], e = []; for (let i = 0; i < d.sp.length; i += 2) { L.push([d.sp[i] + .7, d.sp[i + 1]]); e.push([d.sp[i] - .7, d.sp[i + 1]]); } ps = [new Person(d.m, S2, k + 'm', texture(im, d.m.cut, [[0, 0], ...L, [0, IH]], d.er), true), new Person(d.f, S2, k + 'f', texture(im, d.f.cut, [[IW, 0], ...e, [IW, IH]], d.er), true)]; } ok({ key, people: ps, gl }); }; im.src = src; });
   }
   // g に描く。(x, y, w) は、もとの絵をおく左上と幅。sec は秒
   function draw(g, ch, sec, x, y, w) {
     const v = ((sec / LOOP) % 1 + 1) % 1; g.save(); g.translate(x, y); g.scale(w / IW, w / IW); ch.people.forEach(p => p.set(v));
+    if (ch.back) { const m = g.getTransform(); small = Math.hypot(m.a, m.b) * 500 < 200; drawMedal(g, ch, v); small = false; g.restore(); return; }
     ch.people.forEach(p => { if (p.act.back) { g.save(); p.act.back(g, v, p); g.restore(); } }); ch.people.forEach(p => p.drawBody(g)); ch.people.forEach(p => { if (p.act.front) { g.save(); p.act.front(g, v, p); g.restore(); } }); g.restore();
   }
   const ready = ch => !!ch && ch.gl === gl && !gl.isContextLost();      // 描ける状態か（スマホで画面の部品が切れたときは false。もう一度 load する）
-  window.SixUgoki = { ready, LOOP, IW, IH, PAD, SW, SH, ACT, load, draw };
+  window.SixUgoki = { ready, LOOP, IW, IH, PAD, SW, SH, ACT, MEDALS: Object.keys(R3), load, draw };
 })();
