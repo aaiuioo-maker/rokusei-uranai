@@ -1435,6 +1435,7 @@
             <button style="width:100%; padding:10px; border:none; border-radius:10px; background:#f2f2f7;" onclick="closeImageModal()">閉じる</button>
         </div>
     </div>
+    <script src="six-ugoki.js?v=1"></script>   <!-- 六星の人の動き。直したら v を1つ上げる -->
     <script>
         /* ===== カバラ数秘術データ ===== */
         const KAB = {
@@ -2302,7 +2303,7 @@
         }
         // ===== キャラクターが動く絵と、GIFの保存 =====
         // 画像を「動かない部分（base）」と「キャラクター（actors）」に分けて、キャラクターだけ動かして重ねる
-        const MOTION_LOOP = 4;   // 4秒でひとまわり。カバラのキャラクターは性格に合った動きをくり返し、六星・五星三心は飾りだけが出る。GIFもこの長さで、切れ目なくつながる
+        const MOTION_LOOP = 4;   // 4秒でひとまわり。カバラのキャラクターは性格に合った動きをくり返し、六星の人は1人ずつちがう2秒の動き（six-ugoki.js）を2回、五星三心は飾りだけが出る。GIFもこの長さで、切れ目なくつながる
         let motion = null, motionRaf = 0, gifJob = null, gifFile = null;
         function stopMotion() {
             cancelAnimationFrame(motionRaf); motion = null; gifFile = null;
@@ -2311,10 +2312,17 @@
             resetGifBtn();
         }
         function resetGifBtn() { const b = document.getElementById('imgGifBtn'); b.disabled = false; b.style.opacity = ''; b.textContent = '🎞️ 動く絵をGIFで保存' + (imgWide ? '（横長）' : '（縦型）'); }
+        // 六星の人の動きを用意する。a.six：用意ができたもの、'no'：使えない機械（前の飾りだけになる）
+        function loadSix(a) {
+            if (!a.pic || !a.pic.key || a.six === 'no' || a.sixWait) return;
+            if (!window.SixUgoki) { a.six = 'no'; return; }
+            a.six = null; a.sixWait = SixUgoki.load(a.pic.key).then(c => { a.six = c; }, () => { a.six = 'no'; }).then(() => { a.sixWait = null; });
+        }
         function startMotion(base, actors) {
             stopMotion();
             const cv = document.getElementById('imgMotion'), img = document.getElementById('exportedImage');
             cv.width = base.width; cv.height = base.height;
+            actors.forEach(loadSix);
             const m = motion = { base, actors, cv, t0: performance.now() }, g = cv.getContext('2d');
             (function tick(now) {
                 if (motion !== m) return;
@@ -2344,7 +2352,7 @@
         };
         // 性格に合わせた動き。v＝ひとまわりの中の進みぐあい（0〜1。はじめと終わりは同じ形）、at＝飾りが出る時間（はじめ, 長さ）
         const MOTION_ACT = {
-            // 六星・五星三心：人とキャラクターは動かさないで、飾りだけがふわっと出る（pose なし）
+            // 五星三心：キャラクターは動かさないで、飾りだけがふわっと出る（pose なし）。六星は six-ugoki.js で動く。ここの六星の飾りは、それが使えない機械のときだけ出る
             'six:saturn':  { fx: 'puff',  col: '#c79a4b', at: [0.02, 0.96] },   // 足もとに丸い土けむり
             'six:venus':   { fx: 'star',  col: '#ffcf3f', at: [0.02, 0.96] },
             'six:mars':    { fx: 'flame', col: '#ff6a3d', at: [0.02, 0.96], back: 1 },   // 火星人（＋）：顔がかくれないように、炎は人のうしろ
@@ -2476,6 +2484,12 @@
             const stars = m.actors.filter(a => a.move !== 'still');
             m.actors.forEach(a => {
                 if (a.move === 'still') { g.setTransform(a.tf); a.draw(g); return; }
+                if (a.pic && a.pic.key && a.six !== 'no') {   // 六星の人
+                    const p = a.pic; g.setTransform(a.tf);
+                    if (window.SixUgoki && SixUgoki.ready(a.six)) SixUgoki.draw(g, a.six, t + stars.indexOf(a) * 0.68, p.x, p.y, p.w);
+                    else { loadSix(a); a.draw(g); }
+                    return;
+                }
                 const i = stars.indexOf(a), S = a.size, medal = a.move.startsWith('gg:'), act = MOTION_ACT[a.move] || MOTION_ACT['kab:1'];
                 const v = (t / MOTION_LOOP + i * 0.17) % 1, u = (v - act.at[0]) / act.at[1], on = u > 0 && u < 1;   // 少しずつずらして、いっせいに同じ動きにならないように
                 const q = { dx: 0, dy: 0, rot: 0, sy: 1, grow: 0, bend: 0, turn: 1, ...(act.pose ? act.pose(v) : {}) };
@@ -2544,6 +2558,7 @@
         async function makeGif(m, job, onProgress) {
             const scale = Math.min(1, (m.base.width > m.base.height ? 1000 : 540) / m.base.width), W = Math.round(m.base.width * scale), H = Math.round(m.base.height * scale);
             const full = document.createElement('canvas'), small = document.createElement('canvas'); full.width = m.base.width; full.height = m.base.height; small.width = W; small.height = H;
+            await Promise.all(m.actors.map(a => a.sixWait));
             const g = full.getContext('2d'), q = small.getContext('2d', { willReadFrequently: true }); q.imageSmoothingQuality = 'high';
             const shot = f => { drawMotion(g, m, f * GIF_DELAY / 100); q.drawImage(full, 0, 0, W, H); return q.getImageData(0, 0, W, H).data; };
             const rest = () => new Promise(ok => setTimeout(ok, 0));   // 画面が固まらないように、ひと息つく
@@ -3610,7 +3625,7 @@
                             roundRectPath(ctx, ix-24, ry-12, 48, 24, 12); ctx.fillStyle=i?'#5a6b8c':'#af52de'; ctx.fill();
                             ctx.fillStyle='#fff'; ctx.font='bold 15px sans-serif'; ctx.textAlign='center'; ctx.fillText(i?'裏':'表', ix, ry+5);
                         }
-                        actor('six:'+(ks[i].startsWith('mars-')?'mars-':ks[i].split(':')[0].slice(0,-1)), ix, ry-14+lab+h, h, c=>c.drawImage(im, ix-w/2, ry-14+lab, w, h), {im, x:ix-w/2, y:ry-14+lab, w, h});
+                        actor('six:'+(ks[i].startsWith('mars-')?'mars-':ks[i].split(':')[0].slice(0,-1)), ix, ry-14+lab+h, h, c=>c.drawImage(im, ix-w/2, ry-14+lab, w, h), {im, x:ix-w/2, y:ry-14+lab, w, h, key:ks[i]});
                         const kb=ks[i].split(':')[0], kw=STAR_WORD[kb.slice(0,-1)], isP=kb.slice(-1)==='+', tx=cx-57+blockShift, c=ry-14+lab+h/2;
                         if(kw && wide) wordsWide(c, (i?item.subStar:item.star).replace(/[(（].*/,''), kw.w, isP?'＋のタイプ':'－のタイプ', isP?kw.p:kw.m);
                         else if(kw){

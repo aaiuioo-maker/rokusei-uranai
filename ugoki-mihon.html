@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>六星のキャラの動き 見本</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{font-family:"BIZ UDPGothic","Hiragino Maru Gothic ProN","Yu Gothic UI",sans-serif;background:#f3effb;color:#2c2540;padding:20px 20px 60px}
+main{max-width:1180px;margin:auto}
+h1{font-size:24px;margin-bottom:14px}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible{outline:3px solid #7b2fbf;outline-offset:2px}
+#big{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:center;background:#fff;border-radius:22px;padding:18px 28px 18px 18px}
+#stage{width:100%;display:block;border-radius:16px;background:#fbf9ff}
+.star{font-size:18px;font-weight:700;color:var(--c)}
+#name{font-size:34px;line-height:1.3;margin:6px 0 12px}
+#about{font-size:18px;line-height:1.8}
+#type{font-size:15px;color:#6b6380;margin-top:10px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.row button{border:2px solid #d9cfee;background:#fff;border-radius:12px;padding:10px 18px;font-size:16px;font-weight:700}
+.row button[aria-pressed=true]{background:#7b2fbf;border-color:#7b2fbf;color:#fff}
+#next{background:#7b2fbf;border-color:#7b2fbf;color:#fff}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-top:22px}
+.card{border:3px solid transparent;background:#fff;border-radius:16px;padding:8px 8px 12px;text-align:center}
+.card[aria-current=true]{border-color:var(--c)}
+.card canvas{width:100%;display:block}
+.card b{display:block;font-size:16px;margin-top:4px}
+.card span{font-size:13px;font-weight:700;color:var(--c)}
+#err{color:#b3261e;font-weight:700}
+@media(max-width:760px){body{padding:12px}#big{grid-template-columns:1fr;padding:12px;gap:12px}#name{font-size:26px}#about{font-size:16px}#list{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body><main>
+<h1>六星のキャラの動き 見本</h1>
+<section id="big">
+  <canvas id="stage" width="1080" height="1132"></canvas>
+  <div>
+    <div class="star" id="star"></div><h2 id="name"></h2><p id="about"></p><p id="type"></p>
+    <div class="row"><button id="prev">◀ 前の人</button><button id="next">次の人 ▶</button></div>
+    <div class="row"><button id="slow" aria-pressed="false">ゆっくり見る</button><button id="stop" aria-pressed="false">止める</button><button id="pair" aria-pressed="false">2人の絵で見る</button></div>
+    <p id="err"></p>
+  </div>
+</section>
+<section id="list"></section>
+</main>
+<script src="six-ugoki.js"></script>
+<script>
+const U = SixUgoki, $ = id => document.getElementById(id);
+const STARS = [['saturn','土星人','#9a6420','忍耐強い努力家','表に出る行動派','我慢強い慎重派'],['venus','金星人','#b07a00','明るい人気者','華やかな社交家','優しい世話好き'],['mars','火星人','#d23a26','自由な個性派','パワフルな行動派','神秘的な内向派'],['uranus','天王星人','#7c3aed','賢いバランス型','軽やかな社交派','クールな計算派'],['jupiter','木星人','#3b7d1c','頼れる親分肌','前に出るリーダー','縁の下の支え役'],['mercury','水星人','#1c70b8','堅実な現実派','愛想よい行動派','家庭的な安定派']];
+const all = []; STARS.forEach(([k, n, c, w, p, m]) => ['+', '-'].forEach(s => ['m', 'f'].forEach(x => all.push({ key: k + s + ':' + x, pair: k + s, act: U.ACT[k + s + x], star: n + (s === '+' ? '（＋）' : '（－）'), sex: x === 'm' ? '男の人' : '女の人', c, type: w + '・' + (s === '+' ? p : m) }))));
+let cur = 0, pair = false, slow = false, stop = false, sec = 0, last = 0, big = null;
+const cards = all.map((a, i) => { const b = document.createElement('button'); b.className = 'card'; b.style.setProperty('--c', a.c); b.innerHTML = '<canvas width="360" height="378"></canvas><span></span><b></b>'; b.querySelector('span').textContent = a.star + ' ' + a.sex; b.querySelector('b').textContent = a.act.name; b.onclick = () => { show(i); scrollTo({ top: 0, behavior: 'smooth' }); }; $('list').append(b); const o = { el: b, cv: b.firstChild, ch: null, on: false }; b._o = o; return o; });
+const io = new IntersectionObserver(es => es.forEach(e => { const o = e.target._o; o.on = e.isIntersecting; if (o.on && !o.ch) U.load(all[cards.indexOf(o)].key).then(c => o.ch = c, fail); })); cards.forEach(o => io.observe(o.el));
+function fail(e) { console.error(e); $('err').textContent = '絵を読みこめませんでした。'; }
+function show(i) {
+  cur = (i + all.length) % all.length; const a = all[cur], mate = all[cur ^ 1]; sec = 0; $('star').style.setProperty('--c', a.c); $('star').textContent = a.star + (pair ? ' 2人の絵' : ' ' + a.sex); $('name').textContent = pair ? all[cur & ~1].act.name + '／' + all[cur | 1].act.name : a.act.name;
+  $('about').textContent = pair ? '男の人と女の人が、それぞれの動きをいっしょにします。' : a.act.about + '。'; $('type').textContent = 'せいかく：' + a.type; cards.forEach((o, n) => o.el.setAttribute('aria-current', n === cur));
+  const want = pair ? a.pair : a.key; big = null; U.load(want).then(c => { if ((pair ? all[cur].pair : all[cur].key) === want) { big = c; sec = 0; } }, fail);
+}
+$('prev').onclick = () => show(pair ? (cur & ~1) - 2 : cur - 1); $('next').onclick = () => show(pair ? (cur & ~1) + 2 : cur + 1);
+const tog = (id, f) => $(id).onclick = () => $(id).setAttribute('aria-pressed', f()); tog('slow', () => slow = !slow); tog('stop', () => stop = !stop); tog('pair', () => { pair = !pair; show(cur); return pair; });
+addEventListener('keydown', e => { if (e.key === 'ArrowLeft') $('prev').click(); if (e.key === 'ArrowRight') $('next').click(); });
+function paint(cv, ch, t) { const g = cv.getContext('2d'), w = cv.width * U.IW / U.SW; g.clearRect(0, 0, cv.width, cv.height); U.draw(g, ch, t, U.PAD.l * w / U.IW, U.PAD.t * w / U.IW, w); }
+function tick(now) { const d = Math.min(.1, (now - last) / 1000); last = now; if (!stop) sec += d * (slow ? .35 : 1); if (big) paint($('stage'), big, sec); cards.forEach(o => { if (o.on && o.ch) paint(o.cv, o.ch, sec); }); requestAnimationFrame(tick); }
+show(0); requestAnimationFrame(tick);
+</script>
+</body></html>
