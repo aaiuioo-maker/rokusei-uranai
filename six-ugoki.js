@@ -21,7 +21,7 @@
   // h:頭の中心, r:頭の大きさ, n:首, e:目(左,右), a/b:左右の腕, c:持ち物や手, hair:ゆれる髪（それぞれ [まわりの形, 回す中心]）
   const R1 = {
     'saturn+m': { h: [300, 150], n: [270, 300], e: [[268, 182], [357, 190]], a: [[30, 15, 112, 15, 145, 140, 215, 265, 190, 335, 120, 312, 85, 200, 25, 170], [185, 305]], b: [[382, 340, 475, 340, 475, 470, 410, 505, 362, 440], [372, 470]] },
-    'saturn+f': { all: 1, h: [250, 190], n: [250, 312], e: [[215, 217], [300, 217]], a: [[5, 205, 128, 205, 122, 330, 132, 440, 70, 480, 40, 350], [118, 440]], b: [[374, 205, 495, 205, 490, 330, 440, 480, 372, 450], [392, 445]] },
+    'saturn+f': { all: 1, h: [250, 190], n: [250, 312], e: [[215, 217], [300, 217]], a: [[5, 205, 98, 205, 106, 234, 119, 242, 128, 250, 130, 272, 127, 300, 125, 330, 132, 440, 70, 480, 40, 350], [118, 440]], b: [[376, 262, 388, 257, 396, 245, 402, 205, 495, 205, 490, 330, 440, 480, 372, 450, 375, 330], [392, 445]] },
     'saturn-m': { whole: 1, mouth: [265, 260], h: [250, 130], n: [235, 285], e: [[225, 200], [305, 200]], a: [[175, 350, 230, 352, 280, 430, 272, 482, 215, 502, 188, 440], [228, 485]] },
     'saturn-f': { mouth: [266, 260], h: [245, 150], n: [255, 305], e: [[220, 200], [308, 200]], c: [[222, 368, 370, 372, 355, 572, 208, 572, 212, 470], [290, 560]] },
     'venus+m': { h: [285, 140], n: [280, 300], e: [[252, 192], [338, 200]], a: [[25, 185, 165, 185, 165, 300, 130, 370, 120, 460, 30, 500, 15, 420], [72, 450]] },
@@ -48,7 +48,7 @@
   // 2人の絵。sp は2人を分ける線、er は消すごみ（右上に残っている点線）の下の高さ
   const S2 = .58;
   const R2 = {
-    'saturn+': { er: 188, sp: [258, 0, 256, 360, 276, 385, 276, 460, 218, 478, 218, 575],
+    'saturn+': { er: 188, sp: [258, 0, 256, 360, 276, 385, 276, 440, 262, 468, 240, 484, 212, 485, 212, 575],
       m: { h: [168, 270], n: [165, 360], e: [[145, 280], [200, 290]], a: [[-5, 175, 62, 180, 82, 280, 112, 328, 88, 365, 42, 330, -5, 285], [98, 345]], b: [[224, 383, 276, 383, 275, 450, 225, 478], [220, 455]] },
       f: { h: [345, 290], n: [350, 390], e: [[305, 310], [355, 302]], a: [[218, 478, 300, 450, 302, 495, 225, 522], [302, 465]], b: [[434, 230, 505, 230, 505, 300, 442, 372, 405, 352], [410, 355]] } },
     'saturn-': { er: 140, sp: [240, 0, 240, 370, 259, 385, 259, 410, 247, 440, 247, 575],
@@ -163,10 +163,12 @@
       front(g, v, o) { const s = o.s, u = part(v, .32, .62), [x, y] = o.tip;
         al(g, E(u), () => { for (let i = 0; i < 7; i++) { const an = -2.6 + i * .42, r1 = (28 + 40 * u) * s, r2 = r1 + 26 * s * (1 - u * .5); g.strokeStyle = '#ffb300'; g.lineWidth = 6 * s; g.lineCap = 'round'; g.beginPath(); g.moveTo(x + Math.cos(an) * r1, y + Math.sin(an) * r1); g.lineTo(x + Math.cos(an) * r2, y + Math.sin(an) * r2); g.stroke(); } });
         word(g, 'あっちだ！', o.cx + 95 * s, o.top - (o.two ? 95 : 42) * s, 48 * s, '#a4620c', pop(v, .34, .86), -.06); } },
-    'saturn+f': { name: 'ヤッホー！', about: '山のてっぺんから、両手をふって大きな声。こだまが返ってくる',
-      pose: v => { const k = hold(v, .02, .12, .82, .97), w = Math.sin(v * T * 4); return { a: .2 * w * k - .06 * k, b: -.2 * w * k + .06 * k, hr: .06 * Math.sin(v * T * 2) * k, lift: 20 * Math.abs(Math.sin(v * T * 2)) * k, sq: .02 * k, bl: E(part(v, .84, .95)) }; },
-      back(g, v, o) { const s = o.s, k = hold(v, .02, .2, .84, .98); g.save(); g.beginPath(); g.rect(-400, -400, 1400, o.base + 400); g.clip(); al(g, k, () => { [[-190, 210, '#cdb58c'], [180, 260, '#bda273']].forEach(([x, h, c]) => { const X = o.cx + x * s, H = h * s * boing(part(v, .02, .3)); g.beginPath(); g.moveTo(X - H * .8, o.base); g.lineTo(X, o.base - H); g.lineTo(X + H * .8, o.base); g.fillStyle = c; g.fill(); g.beginPath(); g.moveTo(X - H * .2, o.base - H * .75); g.lineTo(X, o.base - H); g.lineTo(X + H * .2, o.base - H * .75); g.lineTo(X + H * .07, o.base - H * .68); g.lineTo(X, o.base - H * .76); g.lineTo(X - H * .09, o.base - H * .67); g.fillStyle = '#fff'; g.fill(); }); }); g.restore(); },
-      front(g, v, o) { const s = o.s; for (let i = 0; i < 3; i++) { const u = part(v, .1 + i * .13, .55 + i * .13); al(g, E(u) * .8, () => { g.strokeStyle = '#e07b1f'; g.lineWidth = 7 * s; g.lineCap = 'round'; [0, Math.PI].forEach(a => { g.beginPath(); g.arc(o.hx, o.hy, (175 + 110 * u) * s, a - .28, a + .28); g.stroke(); }); }); }
+    'saturn+f': { smile: 1, name: 'ヤッホー！', about: '両手をふって大きな声。元気な声にこたえて、足もとに小さな花がぽん、ぽん。うれしくてニコッと笑う',
+      pose: v => { const k = hold(v, .02, .12, .82, .97), n = hold(v, .62, .7, .9, .98), w = Math.sin(v * T * 4) * (1 - .6 * n); return { a: .2 * w * k - .06 * k, b: -.2 * w * k + .06 * k, hr: .06 * Math.sin(v * T * 2) * k * (1 - n) + .09 * n, hx: 6 * n, lift: 20 * Math.abs(Math.sin(v * T * 2)) * k, sq: .02 * k, bl: n }; },
+      front(g, v, o) { const s = o.s; hoppe(g, o, hold(v, .62, .7, .9, .98));
+        [[-192, 46, 21, '#ff9ec7'], [178, 52, 23, '#ffb35c'], [-150, 28, 17, '#fff3c4'], [205, 26, 17, '#c8a2ff'], [-222, 24, 16, '#ffb35c'], [142, 24, 16, '#ff8a8a']].forEach(([x, h, r, c], i) => { const k = pop(v, .14 + i * .07, .97 - i * .008); if (k <= 0) return; const X = o.cx + x * s, sw = Math.sin(v * T * 2 + i) * 4 * s, Y = o.base - h * s * k;
+          g.strokeStyle = '#5fae45'; g.lineWidth = 5 * s * Math.min(1, k); g.lineCap = 'round'; g.beginPath(); g.moveTo(X, o.base - 2 * s); g.quadraticCurveTo(X, o.base - h * .5 * s * k, X + sw, Y); g.stroke(); leaf(g, X + 9 * s * k, o.base - 9 * s * k, 10 * s * k, -.5, '#7cc85a'); disc(g, X + sw, Y, r * 1.12 * s * k, '#c9803a44'); flower(g, X + sw, Y, r * s * k, c, Math.sin(v * T + i) * .25); });
+        for (let i = 0; i < 3; i++) { const u = part(v, .1 + i * .13, .55 + i * .13); al(g, E(u) * .8, () => { g.strokeStyle = '#e07b1f'; g.lineWidth = 7 * s; g.lineCap = 'round'; [0, Math.PI].forEach(a => { g.beginPath(); g.arc(o.hx, o.hy, (175 + 110 * u) * s, a - .28, a + .28); g.stroke(); }); }); }
         word(g, 'ヤッホー！', o.hx, o.top - 40 * s, 52 * s, '#c2610c', pop(v, .1, .62)); word(g, 'ヤッホー', o.hx + 150 * s, o.top - 84 * s, 26 * s, '#b99a6b', pop(v, .56, .92), .1); } },
     'saturn-m': { smile: 1, nico: 1, name: 'うとうと、はっ！', about: '書いているうちに、うとうと。こっくり、こっくりして、はっと起きて照れ笑い',
       pose: v => { const nod = q => q < .72 ? eio(q / .72) : 1 - eio((q - .72) / .28), k = hold(v, .01, .04, .1, .16), n = .8 * nod(part(v, .13, .34)) + 1.15 * nod(part(v, .34, .57)), z = hold(v, .12, .2, .5, .56), w = hold(v, .53, .57, .64, .71), g = hold(v, .67, .73, .92, .99), hop = E(part(v, .53, .65));
