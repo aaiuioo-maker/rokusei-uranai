@@ -2349,7 +2349,7 @@
         const MOTION_LOOP = 5;   // カバラのキャラクターと、まわりの飾りは5秒でひとまわり。六星と五星三心は1人ずつちがう4秒の動き（six-ugoki.js）。どちらも TEXT_LOOP（20秒）をわりきれるので、GIFは切れ目なくつながる
         const TEXT_STEP = 5, TEXT_LOOP = TEXT_STEP * 4;   // 数の下の説明は5秒ごとに4つ（いつもの説明・よい面・気をつける面・向いていること）。20秒でひとまわり
         // 今の時間に出す説明をかく。draws＝4つの説明をかく関数。切りかわるときは、前のがすっと消えて、次のが左から1文字ずつ、打ちこむように出る
-        const TYPE_SEC = 0.08, TYPE_MAX = 1.8;   // 1文字の時間と、全部出るまでのいちばん長い時間（秒）
+        const TYPE_SEC = 0.13, TYPE_MAX = 2.8;   // 1文字の時間と、全部出るまでのいちばん長い時間（秒）
         function drawTurns(g, draws, sec) {
             const n = draws.length, t = (sec || 0) % (TEXT_STEP * n), i = Math.floor(t / TEXT_STEP), k = t - i * TEXT_STEP, F = 0.35;
             const rows = [];   // 文字をすぐにはかかず、いったん集めて、上の行から順に出す
@@ -2444,13 +2444,13 @@
             'kab:2':  { fx: 'heart', col: '#5fb8f0', at: [0.1, 0.8],   pose: v => ({ rot: 0.17 * (hold(v, 0.02, 0.18, 0.32, 0.48) - hold(v, 0.52, 0.68, 0.82, 0.98)) }) },   // 人によりそう：右の人にも左の人にも、そっとよりそう
             'kab:3':  { fx: 'note',  col: '#ffb52e', at: [0.05, 0.9],  pose: v => ({ ...jumpPose((v * 3) % 1, 0.13), rot: 0.1 * Math.sin(v * Math.PI * 6) }) },   // 楽しむ子ども：ぴょんぴょんはしゃぐ
             'kab:4':  { fx: 'puff',  col: '#b59f86', at: [0.1, 0.8],   pose: v => step(v, 4, 0.06, 0.05) },   // きちょうめん：同じ調子で、いち、に、いち、に
-            'kab:5':  { fx: 'leaf',  col: '#3fc79c', at: [0.15, 0.7],  pose: v => ({ mid: 1, rot: Math.PI * 2 * easeIO(part(v, 0.15, 0.6)), dy: -0.17 * E(part(v, 0.1, 0.65)), dx: 0.12 * Math.sin(v * Math.PI * 2) }) },   // 自由な冒険家：宙返りしながら飛びまわる
+            'kab:5':  { fx: 'leaf',  col: '#3fc79c', at: [0.15, 0.7],  pose: v => ({ mid: 1, rot: Math.PI * 2 * easeIO(part(v, 0.15, 0.6)), dy: -0.17 * E(part(v, 0.1, 0.65)), dx: 0.06 * Math.sin(v * Math.PI * 2) }) },   // 自由な冒険家：宙返りしながら飛びまわる
             'kab:6':  { fx: 'heart', col: '#ff6fae', at: [0.05, 0.9],  pose: v => { const k = (v * 3) % 1; return { grow: 0.11 * E(part(k, 0, 0.35)) + 0.08 * E(part(k, 0.35, 0.65)) }; } },   // 愛情深い：心臓みたいに、どきん、どきん
             'kab:7':  { fx: 'spark', col: '#7d97ff', at: [0.62, 0.36], pose: v => ({ bend: 0.16 * hold(v, 0.03, 0.22, 0.5, 0.6), ...hop(v, 0.64, 0.92, 0.13) }) },   // 考える人：じっと考えて、ひらめく
-            'kab:8':  { fx: 'flame', col: '#ff7a33', at: [0.4, 0.55],  pose: v => ({ sy: 1 - 0.14 * hold(v, 0.02, 0.2, 0.38, 0.45), grow: 0.15 * hold(v, 0.38, 0.5, 0.76, 0.95), dx: 0.012 * Math.sin(v * Math.PI * 28) * hold(v, 0.05, 0.2, 0.38, 0.45) }) },   // パワフル：力をためて、どーん
+            'kab:8':  { fx: 'flame', col: '#ff7a33', at: [0.4, 0.55],  pose: v => ({ sy: 1 - 0.14 * hold(v, 0.02, 0.2, 0.38, 0.45), grow: 0.11 * hold(v, 0.38, 0.5, 0.76, 0.95), dx: 0.012 * Math.sin(v * Math.PI * 28) * hold(v, 0.05, 0.2, 0.38, 0.45) }) },   // パワフル：力をためて、どーん
             'kab:9':  { fx: 'spark', col: '#a889ff', at: [0.1, 0.8],   pose: v => ({ dy: -0.08 * (1 - Math.cos(v * Math.PI * 2)), rot: 0.05 * Math.sin(v * Math.PI * 4) }) },   // 思いやりの賢者：ゆったり、ふんわりうかぶ
             'kab:11': { fx: 'wave',  col: '#b45cff', at: [0.35, 0.6],  pose: v => ({ dx: 0.025 * Math.sin(v * Math.PI * 20) * E(part(v, 0.33, 0.6)), dy: -0.12 * hold(v, 0.38, 0.55, 0.75, 0.95) }) },   // 直感を伝える：ぴぴっと受けとって、うき上がる
-            'kab:22': { fx: 'star',  col: '#f0b92e', at: [0.45, 0.5],  pose: v => ({ grow: 0.06 * (easeIO(part(v, 0.05, 0.14)) + easeIO(part(v, 0.24, 0.33)) + easeIO(part(v, 0.43, 0.52))) - 0.18 * easeIO(part(v, 0.8, 0.97)) }) },   // 大きなものを築く：一段、二段、三段と大きくなる
+            'kab:22': { fx: 'star',  col: '#f0b92e', at: [0.45, 0.5],  pose: v => ({ grow: -0.07 + 0.05 * (easeIO(part(v, 0.05, 0.14)) + easeIO(part(v, 0.24, 0.33)) + easeIO(part(v, 0.43, 0.52))) - 0.15 * easeIO(part(v, 0.8, 0.97)) }) },   // 大きなものを築く：一段、二段、三段と大きくなる（横長の真ん中の線にかからないように、少し小さい所から始める）
             'kab:33': { fx: 'heart', col: 'rainbow', at: [0.05, 0.9],  pose: v => ({ dy: -0.08 * (1 - Math.cos(v * Math.PI * 2)), turn: spin(v, 0.2, 0.75, 1), grow: 0.07 * E(v) }) }   // 宇宙の愛：うかんで回りながら、愛をふりまく
         };
         // 火星人（－）の絵の中の、手の上の火の場所（絵の幅・高さを1とした 左, 上, 幅, 高さ）
