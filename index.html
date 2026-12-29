@@ -2348,11 +2348,32 @@
         // 画像を「動かない部分（base）」と「キャラクター（actors）」に分けて、キャラクターだけ動かして重ねる
         const MOTION_LOOP = 5;   // カバラのキャラクターと、まわりの飾りは5秒でひとまわり。六星と五星三心は1人ずつちがう4秒の動き（six-ugoki.js）。どちらも TEXT_LOOP（20秒）をわりきれるので、GIFは切れ目なくつながる
         const TEXT_STEP = 5, TEXT_LOOP = TEXT_STEP * 4;   // 数の下の説明は5秒ごとに4つ（いつもの説明・よい面・気をつける面・向いていること）。20秒でひとまわり
-        // 今の時間に出す説明をかく。draws＝4つの説明をかく関数。切りかわるときは、前のが上へ消えて、次のが下から出る
+        // 今の時間に出す説明をかく。draws＝4つの説明をかく関数。切りかわるときは、前のがすっと消えて、次のが左から1文字ずつ、打ちこむように出る
+        const TYPE_SEC = 0.08, TYPE_MAX = 1.8;   // 1文字の時間と、全部出るまでのいちばん長い時間（秒）
         function drawTurns(g, draws, sec) {
-            const n = draws.length, t = (sec || 0) % (TEXT_STEP * n), i = Math.floor(t / TEXT_STEP), k = t - i * TEXT_STEP, F = 0.6;
-            const inn = easeIO(Math.min(1, k / F)), out = easeIO(Math.max(0, (k - TEXT_STEP + F) / F));
-            g.save(); g.globalAlpha = inn * (1 - out); g.translate(0, 7 * (1 - inn) - 7 * out); draws[i](g); g.restore();
+            const n = draws.length, t = (sec || 0) % (TEXT_STEP * n), i = Math.floor(t / TEXT_STEP), k = t - i * TEXT_STEP, F = 0.35;
+            const rows = [];   // 文字をすぐにはかかず、いったん集めて、上の行から順に出す
+            g.save();
+            g.fillText = (text, x, y) => {
+                const w = g.measureText(text).width;
+                rows.push({ text: [...text], x: g.textAlign === 'center' ? x - w / 2 : x, y, font: g.font, col: g.fillStyle });
+            };
+            try { draws[i](g); } finally { delete g.fillText; }
+            rows.sort((a, b) => a.y - b.y || a.x - b.x);
+            const all = rows.reduce((m, r) => m + r.text.length, 0), one = Math.min(TYPE_SEC, TYPE_MAX / Math.max(1, all));
+            let left = Math.floor(k / one + 1e-6);
+            g.textAlign = 'left'; g.globalAlpha = 1 - easeIO(Math.max(0, (k - TEXT_STEP + F) / F));
+            for (const r of rows) {
+                const part = r.text.slice(0, left).join(''), typing = left < r.text.length;
+                g.font = r.font; g.fillStyle = r.col; if (part) g.fillText(part, r.x, r.y);
+                if (typing) {   // 打っている所の、たての棒
+                    const fs = parseFloat(/([\d.]+)px/.exec(r.font)[1]);
+                    g.fillStyle = '#7b2fbf'; g.fillRect(r.x + g.measureText(part).width + 2, r.y - fs * 0.82, Math.max(2, fs * 0.09), fs);
+                    break;
+                }
+                left -= r.text.length;
+            }
+            g.restore();
         }
         let motion = null, motionRaf = 0, gifJob = null, gifFiles = {};   // gifFiles：作ってあるGIF（'' ふつう / '4k'）
         function stopMotion() {
@@ -3654,7 +3675,7 @@
             const mNum=itemMission(item), mInf=kabInfo(mNum);
             const starColors={"color-saturn":"#8e6e46","color-mars":"#e63946","color-venus":"#d4af37","color-uranus":"#7c3aed","color-jupiter":"#2ca02c","color-mercury":"#005bb5"};
             const W=640, cx=W/2;
-            const wide=imgWide, COL=600, FW=wide?W+COL:W;   // 横長は、左の列（六星・五星三心）の COL 右にカバラの列を置く
+            const wide=imgWide, EDGE=24, COL=560, FW=wide?W+COL-EDGE*2:W, PX=160, TX=276;   // 横長は、左の列（六星・五星三心）の COL 右にカバラの列を置く。EDGE＝左右のはしをつめる量、PX＝絵の真ん中、TX＝絵の右の文字が始まる所（動いたときに絵が文字にかからない近さ）
             let colTop=0;
             const plusSign = item.star.indexOf('＋')>=0;
             // 内容を描画し、最後のy座標を返す（高さ実測に使う）
@@ -3662,7 +3683,7 @@
             function drawContent(ctx, actors){
                 const actor=(move,x,footY,size,draw,pic)=>{ if(actors) actors.push({move, x, y:footY, size, draw, pic, tf:ctx.getTransform()}); else draw(ctx); };
                 let y=58;
-                ctx.save(); if(wide) ctx.translate(COL/2,0);
+                ctx.save(); if(wide) ctx.translate(FW/2-cx,0);
                 // タイトル
                 ctx.fillStyle='#7b2fbf'; ctx.font='bold 21px sans-serif'; ctx.textAlign='center';
                 ctx.fillText('六星占術 × 橙花式カバラ数秘術', cx, y); y+=28;
@@ -3674,6 +3695,7 @@
                 ctx.fillStyle='#444'; ctx.font=`bold ${wide?25:21}px sans-serif`;   // 生年月日・干支・血液型
                 ctx.fillText(`${item.date} (${item.zodiac})${item.bloodType?' ・ '+item.bloodType:''}`, cx, y); y+=44;
                 ctx.restore(); colTop=y;
+                ctx.save(); if(wide) ctx.translate(-EDGE,0);   // 左の列
                 // 見出し（左右に線を引いた、占いの名前）
                 function secHead(text, color){
                     ctx.font='bold 17px sans-serif'; ctx.textAlign='center';
@@ -3684,9 +3706,9 @@
                 }
                 // 相性の良い相手（緑）・あまり良くない相手（赤）の2行
                 function goodBad(goodLabel, good, badLabel, bad){
-                    ctx.font='12.5px sans-serif'; ctx.textAlign='center';
-                    ctx.fillStyle='#2ca02c'; y=wrapCenter(ctx, goodLabel+'：'+(good||'—'), cx, y+6, W-140, 19);
-                    ctx.fillStyle='#c0392b'; y=wrapCenter(ctx, badLabel+'：'+(bad||'—'), cx, y+2, W-140, 19);
+                    const lh=wide?21:19, gw=wide?W-90:W-140; ctx.font=`${wide?14.5:12.5}px sans-serif`; ctx.textAlign='center';
+                    ctx.fillStyle='#2ca02c'; y=wrapCenter(ctx, goodLabel+'：'+(good||'—'), cx, y+6, gw, lh);
+                    ctx.fillStyle='#c0392b'; y=wrapCenter(ctx, badLabel+'：'+(bad||'—'), cx, y+2, gw, lh);
                 }
                 function divider(){ y+=14; ctx.strokeStyle='#e2dcf0'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(90,y); ctx.lineTo(W-90,y); ctx.stroke(); y+=26; }
                 // ===== 1. 六星占術 =====
@@ -3701,18 +3723,30 @@
                 })();
                 // 横長のとき、絵の右に「小さい見出し＋大きい一言」を2組書く（右のカバラの列と同じ位置・大きさ）
                 function wordsWide(ctx, c, a, aw, b, bw){
-                    const tx=286, tw=W-62-tx; let fs=30;
+                    const tx=TX, tw=W-62-tx; let fs=34;
                     do{ ctx.font=`bold ${fs}px sans-serif`; }while(Math.max(ctx.measureText(aw).width, ctx.measureText(bw).width)>tw && --fs>16);
                     ctx.textAlign='left';
-                    ctx.fillStyle='#222'; ctx.fillText(aw, tx, c-8); ctx.fillText(bw, tx, c+56);
-                    ctx.fillStyle='#8a8070'; ctx.font='bold 16px sans-serif'; ctx.fillText(a, tx, c-40); ctx.fillText(b, tx, c+24);
+                    ctx.fillStyle='#222'; ctx.fillText(aw, tx, c-8); ctx.fillText(bw, tx, c+62);
+                    ctx.fillStyle='#8a8070'; ctx.font='bold 18px sans-serif'; ctx.fillText(a, tx, c-45); ctx.fillText(b, tx, c+25);
                     ctx.textAlign='center';
                 }
                 // 六星の特徴の1ページ：色つきの見出し＋文を2組。右のはしからはみ出すときは、文字を小さくする
                 function starPage(g, c, tx, [a, aw, b, bw]){
-                    const tw=W-(wide?62:44)-tx, base=wide?[-40,-8,24,56]:[-30,-6,20,44], hf=`bold ${wide?16:13}px sans-serif`;
-                    const big=wide?30:23, put=(text, y)=>{ let fs=big; do{ g.font=`bold ${fs}px sans-serif`; }while(g.measureText(text).width>tw && --fs>13); g.fillText(text, tx, y); };
+                    const tw=W-(wide?62:44)-tx, base=wide?[-45,-8,25,62]:[-30,-6,20,44], hf=`bold ${wide?18:13}px sans-serif`;
+                    const big=wide?34:23, put=(text, y)=>{ let fs=big; do{ g.font=`bold ${fs}px sans-serif`; }while(g.measureText(text).width>tw && --fs>13); g.fillText(text, tx, y); };
                     g.textAlign='left'; g.fillStyle='#222';
+                    // 横長で1行に入らない文は、「、」で2行に分けて大きいままにする
+                    g.font='bold 26px sans-serif';
+                    if(wide && b && [aw,bw].some(t=>g.measureText(t).width>tw)){
+                        const ps=[[a,aw],[b,bw]].map(([h,t])=>[h, g.measureText(t).width>tw?t.match(/[^、]+、?/g):[t]]);
+                        let ly=c+6-(ps[0][1].length+ps[1][1].length)*16-22;
+                        ps.forEach(([h,rows])=>{
+                            g.font=hf; g.fillStyle=STAR_MEN_COL[h]; g.fillText(h, tx, ly); ly+=31;
+                            g.fillStyle='#222'; rows.forEach(t=>{ let fs=26; do{ g.font=`bold ${fs}px sans-serif`; }while(g.measureText(t).width>tw && --fs>13); g.fillText(t, tx, ly); ly+=32; });
+                            ly+=4;
+                        });
+                        g.textAlign='center'; return;
+                    }
                     put(aw, c+base[1]); put(bw, c+(b?base[3]:base[1]+big*1.35));   // 見出しが1つのときは、文を2行つづける
                     g.font=hf; g.fillStyle=STAR_MEN_COL[a]; g.fillText(a, tx, c+base[0]);
                     if(b){ g.fillStyle=STAR_MEN_COL[b]; g.fillText(b, tx, c+base[2]); }
@@ -3720,17 +3754,17 @@
                 }
                 // 五星三心の特徴の1ページ：色つきの見出し＋文を1〜3行
                 function gogyoPage(g, c, tx, [head, col], text){
-                    const tw=W-(wide?62:44)-tx, big=wide?30:23, rows=text.split('／'); let fs=big;
+                    const tw=W-(wide?62:44)-tx, big=wide?34:23, rows=text.split('／'); let fs=big;
                     do{ g.font=`bold ${fs}px sans-serif`; }while(Math.max(...rows.map(t=>g.measureText(t).width))>tw && --fs>13);
                     g.textAlign='left'; g.fillStyle='#222'; rows.forEach((t,i)=>g.fillText(t, tx, c+(wide?-8:-6)+i*big*1.3));
-                    g.font=`bold ${wide?16:13}px sans-serif`; g.fillStyle=col; g.fillText(head, tx, c+(wide?-40:-30));
+                    g.font=`bold ${wide?18:13}px sans-serif`; g.fillStyle=col; g.fillText(head, tx, c+(wide?-45:-30));
                     g.textAlign='center';
                 }
                 if(!noIllust){
                     const ks=_chibiKeys(item).filter(k=>_chibiCache[k]), imgs=ks.map(k=>_chibiCache[k]), w=wide?(ks.length>1?176:200):160, h=w*138/120;
                     const lab=item.isReigou && imgs.length===2 ? 28 : 0, sep=lab?40:0, rh=h+lab+4+sep;   // 霊合星人だけ、絵の上に「表」「裏」の札（2人は縦に並べる。sep＝上の人と下の人の間のすき間）
                     imgs.forEach((im,i)=>{
-                        const ix=wide?166:cx-150+blockShift, ry=y+i*rh;   // 絵は左に寄せて、右に一言（五星三心と同じ並び）
+                        const ix=wide?PX:cx-150+blockShift, ry=y+i*rh;   // 絵は左に寄せて、右に一言（五星三心と同じ並び）
                         if(lab){
                             roundRectPath(ctx, ix-24, ry-12, 48, 24, 12); ctx.fillStyle=i?'#5a6b8c':'#af52de'; ctx.fill();
                             ctx.fillStyle='#fff'; ctx.font='bold 15px sans-serif'; ctx.textAlign='center'; ctx.fillText(i?'裏':'表', ix, ry+5);
@@ -3750,7 +3784,7 @@
                         // 保存する画像には first だけをかく。動く絵では、性格・よいところと気をつけるところ・恋愛とお金に、順番に入れかわる（カバラの数の下の説明と同じ動き）
                         const men=STAR_MEN[kb.slice(0,-1)];
                         if(!actors || !kw || !men) first(ctx);
-                        else { const draws=[first, ...men.map(m=>g=>starPage(g, c, wide?286:tx, m))]; actor('still', 0, 0, 0, (g, sec)=>drawTurns(g, draws, sec)); }
+                        else { const draws=[first, ...men.map(m=>g=>starPage(g, c, wide?TX:tx, m))]; actor('still', 0, 0, 0, (g, sec)=>drawTurns(g, draws, sec)); }
                     });
                     ctx.textAlign='center';
                     if(imgs.length) y+=rh*imgs.length-sep+18;
@@ -3777,7 +3811,7 @@
                 if(typeof gogyoTypeOf==='function'){ const gg=gogyoTypeOf(item); if(gg){
                     secHead('五星三心占い', '#b8860b');
                     if(!noIllust){   // 五星三心の絵（紺の丸の中に金・銀で）
-                        const mx=wide?166:cx-135+blockShift, my=y+(wide?62:38), mr=wide?78:52, bd=wide?57:38, br=wide?22:17, mg=ctx.createRadialGradient(mx,my-14,6,mx,my,mr);   // 絵は左に寄せて、右に一言
+                        const mx=wide?PX:cx-135+blockShift, my=y+(wide?62:38), mr=wide?78:52, bd=wide?57:38, br=wide?22:17, mg=ctx.createRadialGradient(mx,my-14,6,mx,my,mr);   // 絵は左に寄せて、右に一言
                         const rim=ctx=>{   // ふちどりと、右上の「金」「銀」の札（動くときも、いちばん手前に出す）
                         ctx.beginPath(); ctx.arc(mx,my,mr,0,Math.PI*2); ctx.lineWidth=3; ctx.strokeStyle=gg.isGold?'#d4af37':'#aab4c8'; ctx.stroke();
                         ctx.beginPath(); ctx.arc(mx+bd,my-bd,br,0,Math.PI*2); ctx.fillStyle=gg.isGold?'#f5d76e':'#e6ebf3'; ctx.fill();
@@ -3805,7 +3839,7 @@
                         // 保存する画像には first だけをかく。動く絵では、特徴→特徴のつづき→気をつけたいところに、順番に入れかわる（六星・カバラと同じ動き）
                         const men=GOGYO_MEN[gg.id];
                         if(!actors || !men) first(ctx);
-                        else { const draws=[first, ...men.map((t,i)=>g=>gogyoPage(g, my, wide?286:mx+78, GOGYO_MEN_HEAD[i], t))]; actor('still', 0, 0, 0, (g, sec)=>drawTurns(g, draws, sec)); }
+                        else { const draws=[first, ...men.map((t,i)=>g=>gogyoPage(g, my, wide?TX:mx+78, GOGYO_MEN_HEAD[i], t))]; actor('still', 0, 0, 0, (g, sec)=>drawTurns(g, draws, sec)); }
                         y+=wide?184:134;
                     }
                     ctx.fillStyle='#222'; ctx.font='bold 30px sans-serif'; ctx.fillText(gg.name, cx, y); y+=30;
@@ -3814,8 +3848,8 @@
                     if(!wide) divider();
                 } }
                 // ===== 3. 橙花式カバラ数秘術（絵の上に見出し） =====
-                const leftY=y;
-                ctx.save(); if(wide){ y=colTop; ctx.translate(COL,0); }
+                const leftY=y; ctx.restore();
+                ctx.save(); if(wide){ y=colTop; ctx.translate(COL-EDGE,0); }
                 secHead('橙花式カバラ数秘術', '#7b2fbf'); y-=14;
                 // 横長のときは、絵を左・文字を右に置いて横の空白を埋める。3人の高さは左の列の高さに合わせて広げる
                 const rowH=Math.max(196, Math.min(290, (leftY-colTop-80)/3));
@@ -3828,7 +3862,7 @@
                     actor('still', 0, 0, 0, (c, sec)=>drawTurns(c, draws, sec));
                 }
                 function blockWide(labelJp, sub, num, info, big, ch){
-                    const r=big?74:68, mx=166, my=y+rowH/2+r*0.18, tx=286, tw=W-62-tx, c=y+rowH/2;
+                    const r=big?74:68, mx=PX, my=y+rowH/2+r*0.18, tx=TX, tw=W-62-tx, c=y+rowH/2;
                     actor('kab:'+num, mx, my+r*1.1, r*2.5, c=>drawMascot(c, mx, my, r, num, ch[1]));
                     actor('still', 0, 0, 0, ctx=>{   // 番号の丸（動くキャラクターの上に重ねる）
                     ctx.beginPath(); ctx.arc(mx+r*0.92, my-r*0.92, 19, 0, Math.PI*2); ctx.fillStyle='#fff'; ctx.fill();
@@ -3850,7 +3884,11 @@
                         }
                         if(line) ctx.fillText(line, tx, ly);
                     };
-                    const first=ctx=>{ ctx.fillStyle='#555'; ctx.font='16px sans-serif'; lines(ctx, kabCatch(labelJp, num, info, big), c+36); };
+                    const first=ctx=>{   // 最初の説明も、よい面などと同じ大きさ。「、」「。」の所で行をかえる
+                        const ks=kabCatch(labelJp, num, info, big).match(/[^、。]+[、。]?/g); let fs=21;
+                        ctx.fillStyle='#333'; do{ ctx.font=`bold ${fs}px sans-serif`; }while(Math.max(...ks.map(t=>ctx.measureText(t).width))>tw && --fs>16);
+                        lines(ctx, ks, c+40, 27);
+                    };
                     turns(first, num, (ctx, head, col, text)=>{
                         ctx.textAlign='left'; ctx.fillStyle=col; ctx.font='bold 18px sans-serif'; ctx.fillText(head, tx, c+37);
                         ctx.fillStyle='#333'; ctx.font='bold 21px sans-serif'; lines(ctx, text.match(/[^、]+、?/g), c+63, 27);   // 「、」の所で行をかえる
@@ -3878,7 +3916,7 @@
                     ctx.fillText(`${labelJp}　${sub}`, cx, y); y+=26;
                     ctx.fillStyle='#111'; ctx.font=`bold ${big?24:21}px sans-serif`;
                     ctx.fillText(`${num}　${info.name}${isMaster(num)?' ✦':''}`, cx, y); y+=24;
-                    const ty=y, first=ctx=>{ ctx.fillStyle='#555'; ctx.font='14px sans-serif'; return wrapCenter(ctx, kabCatch(labelJp, num, info, big), cx, ty, W-120, 21); };
+                    const ty=y, first=ctx=>{ const t=kabCatch(labelJp, num, info, big); let fs=20; ctx.fillStyle='#333'; do{ ctx.font=`bold ${fs}px sans-serif`; }while(ctx.measureText(t).width>W-90 && --fs>16); return wrapCenter(ctx, t, cx, ty+3, W-90, 25); };
                     ctx.save(); ctx.globalAlpha=0; y=first(ctx); ctx.restore();   // 高さだけはかる
                     turns(first, num, (ctx, head, col, text)=>{   // 見出し（色つき）＋文を、1行で真ん中に
                         const hf='bold 20px sans-serif', tf='bold 20px sans-serif', gap=12, by=ty+3;
@@ -3912,7 +3950,7 @@
             ctx.fillStyle=bg; ctx.fillRect(0,0,FW,H);
             roundRectPath(ctx,22,22,FW-44,H-44,30); ctx.fillStyle='#ffffff'; ctx.fill();
             drawContent(ctx, actors);
-            if(wide){ ctx.strokeStyle='#e2dcf0'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(FW/2,colTop-10); ctx.lineTo(FW/2,H-60); ctx.stroke(); }
+            if(wide){ ctx.strokeStyle='#a594cc'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(FW/2,colTop-10); ctx.lineTo(FW/2,H-60); ctx.stroke(); }
             ctx.fillStyle='#bbb'; ctx.font='11px sans-serif'; ctx.textAlign='center';
             ctx.fillText('六星占術 × 橙花式カバラ数秘術 判定アプリ', FW/2, H-30);
             return cv; }
