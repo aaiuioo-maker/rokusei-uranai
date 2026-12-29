@@ -1602,6 +1602,22 @@
             mercury: [['性格','クール','','独立心が強い'],['よいところ','商売上手、自分で道を開く','気をつけるところ','冷たく見られやすい、家庭が後回し'],['恋愛','さめた面もある','お金','金運は一番強い']]
         };
         const STAR_MEN_COL = {'性格':'#7b2fbf','よいところ':'#1f8a4c','気をつけるところ':'#c0562b','恋愛':'#d6336c','お金':'#a87400'};
+        // 五星三心占いの12タイプも、同じように入れかわる：[特徴, 特徴のつづき, 気をつけたいところ]。／ は改行
+        const GOGYO_MEN = {
+            gold_compass:     ['まじめで礼儀正しい','上品で、／発想力がある','考えすぎて、／悪いほうに受けとりやすい'],
+            silver_compass:   ['まじめでおだやか','よい指示があると／力が出る','受け身で、／人まかせになりやすい'],
+            gold_indian:      ['好奇心がいっぱい','明るく、／新しい情報が好き','あきっぽく、／つめがあまい'],
+            silver_indian:    ['マイペースで、／細かいことを気にしない','知り合いが多い','空想が多く、／話が飛びやすい'],
+            gold_phoenix:     ['情熱があり、／がまん強い','1つのことをやりぬく／1人の時間も好き','がんこで、／昔のことにこだわる'],
+            silver_phoenix:   ['決めたことをつらぬく','自分の道を／コツコツ進む','思いこみが強く、／人の話を聞かないことがある'],
+            gold_clock:       ['だれにでも平等で／やさしい','相談されることが多い','人の言葉で／心がゆれやすい'],
+            silver_clock:     ['世話好きで、／人なつっこい','人とのつながりが／力になる','さびしがりで、／人にたよりすぎることがある'],
+            gold_chameleon:   ['学ぶ力が高く、／まねが上手','現実的で、／頭で考える','迷いやすく、／理屈っぽい'],
+            silver_chameleon: ['器用で、／まわりに合わせられる','古風なところもある','まわりの人に／影響されやすい'],
+            gold_dolphin:     ['負けずぎらいで、／がんばり屋','目標があると強い','自分中心になりやすい'],
+            silver_dolphin:   ['遊び好きで、はなやか','人を楽しませる','あまえや、／なまけぐせが出やすい']
+        };
+        const GOGYO_MEN_HEAD = [['特徴','#7b2fbf'],['特徴','#7b2fbf'],['気をつけたいところ','#c0562b']];
         // 星人の元素の漢字（印用）
         const STAR_KANJI = {
             'color-saturn':'土', 'color-venus':'金', 'color-mars':'火',
@@ -3702,6 +3718,14 @@
                     if(b){ g.fillStyle=STAR_MEN_COL[b]; g.fillText(b, tx, c+base[2]); }
                     g.textAlign='center';
                 }
+                // 五星三心の特徴の1ページ：色つきの見出し＋文を1〜3行
+                function gogyoPage(g, c, tx, [head, col], text){
+                    const tw=W-(wide?62:44)-tx, big=wide?30:23, rows=text.split('／'); let fs=big;
+                    do{ g.font=`bold ${fs}px sans-serif`; }while(Math.max(...rows.map(t=>g.measureText(t).width))>tw && --fs>13);
+                    g.textAlign='left'; g.fillStyle='#222'; rows.forEach((t,i)=>g.fillText(t, tx, c+(wide?-8:-6)+i*big*1.3));
+                    g.font=`bold ${wide?16:13}px sans-serif`; g.fillStyle=col; g.fillText(head, tx, c+(wide?-40:-30));
+                    g.textAlign='center';
+                }
                 if(!noIllust){
                     const ks=_chibiKeys(item).filter(k=>_chibiCache[k]), imgs=ks.map(k=>_chibiCache[k]), w=wide?(ks.length>1?176:200):160, h=w*138/120;
                     const lab=item.isReigou && imgs.length===2 ? 28 : 0, sep=lab?40:0, rh=h+lab+4+sep;   // 霊合星人だけ、絵の上に「表」「裏」の札（2人は縦に並べる。sep＝上の人と下の人の間のすき間）
@@ -3767,15 +3791,22 @@
                         if(!drawGogyoArt(ctx, gg.id, mx, my, mr-1.5)) drawGogyoEmblem(ctx, gg.base, mx, my, wide?51:34, gg.isGold?'#f5d76e':'#d7deeb');
                         rim(ctx);
                         }, { key:'gg:'+gg.id, x:mx-mr+1.5, y:my-mr+1.5, w:(mr-1.5)*2, rim });
-                        if(wide){ wordsWide(ctx, my, gg.group, GOGYO_WORD[gg.base]||'', gg.isGold?'金のタイプ':'銀のタイプ', GOGYO_KIN_WORD[gg.isGold]); y+=184; } else {
+                        const first=ctx=>{
+                        if(wide) wordsWide(ctx, my, gg.group, GOGYO_WORD[gg.base]||'', gg.isGold?'金のタイプ':'銀のタイプ', GOGYO_KIN_WORD[gg.isGold]); else {
                         const tx=mx+78;   // 座の一言と、金銀の一言
                         ctx.textAlign='left';
                         ctx.fillStyle='#8a8070'; ctx.font='bold 13px sans-serif'; ctx.fillText(gg.group, tx, my-30);
                         ctx.fillStyle='#3a342c'; ctx.font='bold 23px sans-serif'; ctx.fillText(GOGYO_WORD[gg.base]||'', tx, my-6);
                         ctx.fillStyle='#8a8070'; ctx.font='bold 13px sans-serif'; ctx.fillText(gg.isGold?'金のタイプ':'銀のタイプ', tx, my+20);
                         ctx.fillStyle='#222'; ctx.font='bold 23px sans-serif'; ctx.fillText(GOGYO_KIN_WORD[gg.isGold], tx, my+44);
-                        ctx.textAlign='center'; y+=134;
+                        ctx.textAlign='center';
                         }
+                        };
+                        // 保存する画像には first だけをかく。動く絵では、特徴→特徴のつづき→気をつけたいところに、順番に入れかわる（六星・カバラと同じ動き）
+                        const men=GOGYO_MEN[gg.id];
+                        if(!actors || !men) first(ctx);
+                        else { const draws=[first, ...men.map((t,i)=>g=>gogyoPage(g, my, wide?286:mx+78, GOGYO_MEN_HEAD[i], t))]; actor('still', 0, 0, 0, (g, sec)=>drawTurns(g, draws, sec)); }
+                        y+=wide?184:134;
                     }
                     ctx.fillStyle='#222'; ctx.font='bold 30px sans-serif'; ctx.fillText(gg.name, cx, y); y+=30;
                     const gi=(typeof gogyoInfoById==='function')?gogyoInfoById(gg.id):null;
