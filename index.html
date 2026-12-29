@@ -1592,6 +1592,16 @@
             jupiter: { w:'頼れる親分肌',   p:'前に出るリーダー', m:'縁の下の支え役' },
             mercury: { w:'堅実な現実派',   p:'愛想よい行動派', m:'家庭的な安定派' }
         };
+        // 動く絵（GIF）で、上の一言と4秒ごとに順番に入れかわる特徴。1組＝[見出し, 文, 見出し, 文]（見出しの色は STAR_MEN_COL）
+        const STAR_MEN = {
+            saturn:  [['性格','理想が高い','','誇り高い'],['よいところ','まじめ、正義感が強い','気をつけるところ','がんこ、孤立しやすい'],['恋愛','恋に慎重','お金','お金に執着しない']],
+            venus:   [['性格','明るく自由','','新しいもの好き'],['よいところ','行動が早い、頭の回転が速い','気をつけるところ','あきっぽい、束縛が苦手'],['恋愛','恋に積極的','お金','使うのも早い']],
+            mars:    [['性格','神秘的','','マイペース'],['よいところ','直感がするどい、個性的','気をつけるところ','警戒心が強い、本音を見せない'],['恋愛','打ち解けるまで時間がかかる','お金','人の助けで得をしやすい']],
+            uranus:  [['性格','人なつこい','','情にあつい'],['よいところ','社交的、おおらか','気をつけるところ','ルーズ、決めるのが苦手'],['恋愛','愛情が中心','お金','人のために使いがち']],
+            jupiter: [['性格','地道','','がまん強い'],['よいところ','努力家、信用される','気をつけるところ','融通がきかない、感情を出すのが苦手'],['恋愛','結婚向きで一途','お金','こつこつ貯める']],
+            mercury: [['性格','クール','','独立心が強い'],['よいところ','商売上手、自分で道を開く','気をつけるところ','冷たく見られやすい、家庭が後回し'],['恋愛','さめた面もある','お金','金運は一番強い']]
+        };
+        const STAR_MEN_COL = {'性格':'#7b2fbf','よいところ':'#1f8a4c','気をつけるところ':'#c0562b','恋愛':'#d6336c','お金':'#a87400'};
         // 星人の元素の漢字（印用）
         const STAR_KANJI = {
             'color-saturn':'土', 'color-venus':'金', 'color-mars':'火',
@@ -3674,13 +3684,23 @@
                     return 126-Math.max(0,...ws.map(t=>ctx.measureText(t).width))/2;
                 })();
                 // 横長のとき、絵の右に「小さい見出し＋大きい一言」を2組書く（右のカバラの列と同じ位置・大きさ）
-                function wordsWide(c, a, aw, b, bw){
+                function wordsWide(ctx, c, a, aw, b, bw){
                     const tx=286, tw=W-62-tx; let fs=30;
                     do{ ctx.font=`bold ${fs}px sans-serif`; }while(Math.max(ctx.measureText(aw).width, ctx.measureText(bw).width)>tw && --fs>16);
                     ctx.textAlign='left';
                     ctx.fillStyle='#222'; ctx.fillText(aw, tx, c-8); ctx.fillText(bw, tx, c+56);
                     ctx.fillStyle='#8a8070'; ctx.font='bold 16px sans-serif'; ctx.fillText(a, tx, c-40); ctx.fillText(b, tx, c+24);
                     ctx.textAlign='center';
+                }
+                // 六星の特徴の1ページ：色つきの見出し＋文を2組。右のはしからはみ出すときは、文字を小さくする
+                function starPage(g, c, tx, [a, aw, b, bw]){
+                    const tw=W-(wide?62:44)-tx, base=wide?[-40,-8,24,56]:[-30,-6,20,44], hf=`bold ${wide?16:13}px sans-serif`;
+                    const big=wide?30:23, put=(text, y)=>{ let fs=big; do{ g.font=`bold ${fs}px sans-serif`; }while(g.measureText(text).width>tw && --fs>13); g.fillText(text, tx, y); };
+                    g.textAlign='left'; g.fillStyle='#222';
+                    put(aw, c+base[1]); put(bw, c+(b?base[3]:base[1]+big*1.35));   // 見出しが1つのときは、文を2行つづける
+                    g.font=hf; g.fillStyle=STAR_MEN_COL[a]; g.fillText(a, tx, c+base[0]);
+                    if(b){ g.fillStyle=STAR_MEN_COL[b]; g.fillText(b, tx, c+base[2]); }
+                    g.textAlign='center';
                 }
                 if(!noIllust){
                     const ks=_chibiKeys(item).filter(k=>_chibiCache[k]), imgs=ks.map(k=>_chibiCache[k]), w=wide?(ks.length>1?176:200):160, h=w*138/120;
@@ -3693,7 +3713,8 @@
                         }
                         actor('six:'+(ks[i].startsWith('mars-')?'mars-':ks[i].split(':')[0].slice(0,-1)), ix, ry-14+lab+h, h, c=>c.drawImage(im, ix-w/2, ry-14+lab, w, h), {im, x:ix-w/2, y:ry-14+lab, w, h, key:ks[i]});
                         const kb=ks[i].split(':')[0], kw=STAR_WORD[kb.slice(0,-1)], isP=kb.slice(-1)==='+', tx=cx-57+blockShift, c=ry-14+lab+h/2;
-                        if(kw && wide) wordsWide(c, (i?item.subStar:item.star).replace(/[(（].*/,''), kw.w, isP?'＋のタイプ':'－のタイプ', isP?kw.p:kw.m);
+                        const first=ctx=>{
+                        if(kw && wide) wordsWide(ctx, c, (i?item.subStar:item.star).replace(/[(（].*/,''), kw.w, isP?'＋のタイプ':'－のタイプ', isP?kw.p:kw.m);
                         else if(kw){
                             ctx.textAlign='left';
                             ctx.fillStyle='#8a8070'; ctx.font='bold 13px sans-serif'; ctx.fillText((i?item.subStar:item.star).replace(/[(（].*/,''), tx, c-30);
@@ -3701,6 +3722,11 @@
                             ctx.fillStyle='#8a8070'; ctx.font='bold 13px sans-serif'; ctx.fillText(isP?'＋のタイプ':'－のタイプ', tx, c+20);
                             ctx.fillStyle='#222'; ctx.font='bold 23px sans-serif'; ctx.fillText(isP?kw.p:kw.m, tx, c+44);
                         }
+                        };
+                        // 保存する画像には first だけをかく。動く絵では、性格・よいところと気をつけるところ・恋愛とお金に、順番に入れかわる（カバラの数の下の説明と同じ動き）
+                        const men=STAR_MEN[kb.slice(0,-1)];
+                        if(!actors || !kw || !men) first(ctx);
+                        else { const draws=[first, ...men.map(m=>g=>starPage(g, c, wide?286:tx, m))]; actor('still', 0, 0, 0, (g, sec)=>drawTurns(g, draws, sec)); }
                     });
                     ctx.textAlign='center';
                     if(imgs.length) y+=rh*imgs.length-sep+18;
@@ -3741,7 +3767,7 @@
                         if(!drawGogyoArt(ctx, gg.id, mx, my, mr-1.5)) drawGogyoEmblem(ctx, gg.base, mx, my, wide?51:34, gg.isGold?'#f5d76e':'#d7deeb');
                         rim(ctx);
                         }, { key:'gg:'+gg.id, x:mx-mr+1.5, y:my-mr+1.5, w:(mr-1.5)*2, rim });
-                        if(wide){ wordsWide(my, gg.group, GOGYO_WORD[gg.base]||'', gg.isGold?'金のタイプ':'銀のタイプ', GOGYO_KIN_WORD[gg.isGold]); y+=184; } else {
+                        if(wide){ wordsWide(ctx, my, gg.group, GOGYO_WORD[gg.base]||'', gg.isGold?'金のタイプ':'銀のタイプ', GOGYO_KIN_WORD[gg.isGold]); y+=184; } else {
                         const tx=mx+78;   // 座の一言と、金銀の一言
                         ctx.textAlign='left';
                         ctx.fillStyle='#8a8070'; ctx.font='bold 13px sans-serif'; ctx.fillText(gg.group, tx, my-30);
