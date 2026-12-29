@@ -1432,6 +1432,7 @@
             <canvas id="imgMotion" aria-hidden="true"></canvas>
             <button id="imgSaveBtn" style="display:none; width:100%; padding:12px; margin:8px 0; border:none; border-radius:10px; background:linear-gradient(135deg,#a855f7,#7b2fbf); color:#fff; font-weight:bold; font-size:15px;" onclick="saveShownImage()">📥 この人を画像で保存</button>
             <button id="imgGifBtn" style="display:none; width:100%; padding:12px; margin:0 0 8px; border:none; border-radius:10px; background:linear-gradient(135deg,#ff9f43,#e0558a); color:#fff; font-weight:bold; font-size:15px;" onclick="saveMotionGif()">🎞️ 動く絵をGIFで保存</button>
+            <button id="imgGif4kBtn" style="display:none; width:100%; padding:12px; margin:0 0 8px; border:none; border-radius:10px; background:linear-gradient(135deg,#2bb8c9,#3a5fd9); color:#fff; font-weight:bold; font-size:15px;" onclick="saveMotionGif(true)">✨ 4K画質のGIFで保存</button>
             <button style="width:100%; padding:10px; border:none; border-radius:10px; background:#f2f2f7;" onclick="closeImageModal()">閉じる</button>
         </div>
     </div>
@@ -2297,7 +2298,7 @@
                 b.style.background = sel ? '#7b2fbf' : '#fff'; b.style.color = sel ? '#fff' : '#7b2fbf'; b.style.border = '2px solid #7b2fbf';
             });
             if (!pick) stopMotion();
-            $('imgGifBtn').style.display = pick && motion ? 'block' : 'none';
+            GIF_BTNS.forEach(([id]) => { $(id).style.display = pick && motion ? 'block' : 'none'; });
             $('imgSaveBtn').textContent = '📥 この人を画像で保存' + (pick ? (imgWide ? '（横長）' : '（縦型）') : '');
             let pos = '';
             if (on && typeof window.detailOrder === 'function') {
@@ -2320,33 +2321,34 @@
         // ===== キャラクターが動く絵と、GIFの保存 =====
         // 画像を「動かない部分（base）」と「キャラクター（actors）」に分けて、キャラクターだけ動かして重ねる
         const MOTION_LOOP = 4;   // 4秒でひとまわり。カバラのキャラクターは性格に合った動きをくり返し、六星と五星三心は1人ずつちがう2秒の動き（six-ugoki.js）を2回くり返す。GIFもこの長さで、切れ目なくつながる
-        const TEXT_STEP = 3, TEXT_LOOP = TEXT_STEP * 4;   // 数の下の説明は3秒ごとに4つ（いつもの説明・よい面・気をつける面・向いていること）。12秒でひとまわり＝動き3回分なので、切れ目なくつながる
+        const TEXT_STEP = 4, TEXT_LOOP = TEXT_STEP * 4;   // 数の下の説明は4秒ごとに4つ（いつもの説明・よい面・気をつける面・向いていること）。16秒でひとまわり＝動き4回分なので、切れ目なくつながる
         // 今の時間に出す説明をかく。draws＝4つの説明をかく関数。切りかわるときは、前のが上へ消えて、次のが下から出る
         function drawTurns(g, draws, sec) {
-            const n = draws.length, t = (sec || 0) % (TEXT_STEP * n), i = Math.floor(t / TEXT_STEP), k = t - i * TEXT_STEP, F = 0.28;
+            const n = draws.length, t = (sec || 0) % (TEXT_STEP * n), i = Math.floor(t / TEXT_STEP), k = t - i * TEXT_STEP, F = 0.6;
             const inn = easeIO(Math.min(1, k / F)), out = easeIO(Math.max(0, (k - TEXT_STEP + F) / F));
             g.save(); g.globalAlpha = inn * (1 - out); g.translate(0, 7 * (1 - inn) - 7 * out); draws[i](g); g.restore();
         }
-        let motion = null, motionRaf = 0, gifJob = null, gifFile = null;
+        let motion = null, motionRaf = 0, gifJob = null, gifFiles = {};   // gifFiles：作ってあるGIF（'' ふつう / '4k'）
         function stopMotion() {
-            cancelAnimationFrame(motionRaf); motion = null; gifFile = null;
+            cancelAnimationFrame(motionRaf); motion = null; gifFiles = {};
             if (gifJob) { gifJob.cancelled = true; gifJob = null; }
             document.getElementById('imgMotion').style.display = 'none';
             resetGifBtn();
         }
-        function resetGifBtn() { const b = document.getElementById('imgGifBtn'); b.disabled = false; b.style.opacity = ''; b.textContent = '🎞️ 動く絵をGIFで保存' + (imgWide ? '（横長）' : '（縦型）'); }
+        const GIF_BTNS = [['imgGifBtn', '🎞️ 動く絵をGIFで保存'], ['imgGif4kBtn', '✨ 4K画質のGIFで保存']];
+        function resetGifBtn() { GIF_BTNS.forEach(([id, label]) => { const b = document.getElementById(id); b.disabled = false; b.style.opacity = ''; b.textContent = label + (imgWide ? '（横長）' : '（縦型）'); }); }
         // 六星の人の動きを用意する。a.six：用意ができたもの、'no'：使えない機械（前の飾りだけになる）
         function loadSix(a) {
             if (!a.pic || !a.pic.key || a.six === 'no' || a.sixWait) return;
             if (!window.SixUgoki) { a.six = 'no'; return; }
             a.six = null; a.sixWait = SixUgoki.load(a.pic.key).then(c => { a.six = c; }, () => { a.six = 'no'; }).then(() => { a.sixWait = null; });
         }
-        function startMotion(base, actors) {
+        function startMotion(base, actors, paintBase) {
             stopMotion();
             const cv = document.getElementById('imgMotion'), img = document.getElementById('exportedImage');
             cv.width = base.width; cv.height = base.height;
             actors.forEach(loadSix);
-            const m = motion = { base, actors, cv, t0: performance.now() }, g = cv.getContext('2d');
+            const m = motion = { base, actors, paintBase, cv, t0: performance.now() }, g = cv.getContext('2d');
             (function tick(now) {
                 if (motion !== m) return;
                 motionRaf = requestAnimationFrame(tick);
@@ -2483,15 +2485,16 @@
             g.globalAlpha = 1;
         }
         // キャラクターの絵を1枚に描いておく（しならせるときに、細い横の帯に分けて使う）
-        function actorSprite(a) {
-            if (a.sprite) return a.sprite;
-            const S = a.size, c = document.createElement('canvas'), up = Math.ceil(S * 1.4); c.width = Math.ceil(S * 1.7); c.height = up + Math.ceil(S * 0.7);
-            const q = c.getContext('2d'); q.translate(c.width / 2 - a.x, up - a.y); a.draw(q);
-            return a.sprite = { c, up };
+        // z＝何倍の細かさで描くか（4Kのとき1より大きい）。w・h・up は、もとの大きさでの値
+        function actorSprite(a, z) {
+            const all = a.sprites || (a.sprites = {}); if (all[z]) return all[z];
+            const S = a.size, c = document.createElement('canvas'), up = Math.ceil(S * 1.4), w = Math.ceil(S * 1.7), h = up + Math.ceil(S * 0.7); c.width = Math.ceil(w * z); c.height = Math.ceil(h * z);
+            const q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.scale(c.width / w, c.height / h); q.translate(w / 2 - a.x, up - a.y); a.draw(q);
+            return all[z] = { c, up, w, h };
         }
-        function drawMotion(g, m, sec) {
-            const t = sec % MOTION_LOOP, W = m.base.width, H = m.base.height, T = Math.PI * 2;
-            g.setTransform(1,0,0,1,0,0); g.globalAlpha = 1; g.drawImage(m.base, 0, 0);
+        function drawMotion(g, m, sec, z = 1, big = m.base) {   // 4Kのときは、z 倍に描いた big（キャラクターのいない絵）の上に、z 倍で重ねる
+            const t = sec % MOTION_LOOP, W = m.base.width, H = m.base.height, T = Math.PI * 2, place = tf => { g.setTransform(z,0,0,z,0,0); g.transform(tf.a, tf.b, tf.c, tf.d, tf.e, tf.f); };
+            g.setTransform(1,0,0,1,0,0); g.globalAlpha = 1; g.drawImage(big, 0, 0); g.setTransform(z,0,0,z,0,0);
             // ふちを回る流れ星と、題名のまわりのきらめき
             const w = W - 44, h = H - 44, per = 2 * (w + h);
             for (let n = 0; n < 2; n++) for (let k = 14; k >= 0; k--) {   // 2つの星が半周ずつ回るので、ひとまわりでつながる
@@ -2506,9 +2509,9 @@
             g.globalAlpha = 1;
             const stars = m.actors.filter(a => a.move !== 'still');
             m.actors.forEach(a => {
-                if (a.move === 'still') { g.setTransform(a.tf); a.draw(g, sec); return; }
+                if (a.move === 'still') { place(a.tf); a.draw(g, sec); return; }
                 if (a.pic && a.pic.key && a.six !== 'no') {   // 六星の人
-                    const p = a.pic, ring = MOTION_ACT[a.move], fire = p.rim && ring && ring.fx === 'ring'; g.setTransform(a.tf);   // 鳳凰座は、丸い絵のうしろに炎の輪
+                    const p = a.pic, ring = MOTION_ACT[a.move], fire = p.rim && ring && ring.fx === 'ring'; place(a.tf);   // 鳳凰座は、丸い絵のうしろに炎の輪
                     if (fire) drawRingFire(g, a, t / MOTION_LOOP, ring);
                     if (window.SixUgoki && SixUgoki.ready(a.six)) SixUgoki.draw(g, a.six, t + stars.indexOf(a) * 0.68, p.x, p.y, p.w);
                     else { loadSix(a); a.draw(g); }
@@ -2520,18 +2523,18 @@
                 const v = (t / MOTION_LOOP + i * 0.17) % 1, u = (v - act.at[0]) / act.at[1], on = u > 0 && u < 1;   // 少しずつずらして、いっせいに同じ動きにならないように
                 const q = { dx: 0, dy: 0, rot: 0, sy: 1, grow: 0, bend: 0, turn: 1, ...(act.pose ? act.pose(v) : {}) };
                 const cx = a.x, cy = medal ? a.y : a.y - S * 0.5, R = S * (medal ? 0.56 : 0.6);
-                g.setTransform(a.tf);
+                place(a.tf);
                 const sy = q.sy * (1 + q.grow), sx = q.turn * (1 + q.grow) / Math.sqrt(q.sy);
-                const py = q.mid ? S * 0.5 : 0, sp = actorSprite(a);
+                const py = q.mid ? S * 0.5 : 0, sp = actorSprite(a, z);
                 if (act.fx === 'ring') drawRingFire(g, a, v, act);   // 炎は絵のうしろ
                 else if (act.back && on) drawFx(g, act, cx, cy, R, u);
                 g.save(); g.translate(a.x + q.dx * S, a.y - py + q.dy * S); g.rotate(q.rot); g.scale(Math.abs(sx) < 0.03 ? 0.03 : sx, sy); g.translate(0, py);
-                if (!q.bend) g.drawImage(sp.c, -sp.c.width / 2, -sp.up);
+                if (!q.bend) g.drawImage(sp.c, -sp.w / 2, -sp.up, sp.w, sp.h);
                 else {   // 足もとはそのままで、上のほうほど大きくしなる
-                    const B = 3;
-                    for (let y = 0; y < sp.c.height; y += B) {
-                        const hh = Math.max(0, (sp.up - y) / S), off = S * Math.pow(hh, 1.5) * q.bend * (1 - 0.25 * hh), bh = Math.min(B + 1, sp.c.height - y);
-                        g.drawImage(sp.c, 0, y, sp.c.width, bh, -sp.c.width / 2 + off, y - sp.up, sp.c.width, bh);
+                    const B = 3 / z, kx = sp.c.width / sp.w, ky = sp.c.height / sp.h;
+                    for (let y = 0; y < sp.h; y += B) {
+                        const hh = Math.max(0, (sp.up - y) / S), off = S * Math.pow(hh, 1.5) * q.bend * (1 - 0.25 * hh), bh = Math.min(B + 1 / z, sp.h - y);
+                        g.drawImage(sp.c, 0, y * ky, sp.w * kx, bh * ky, -sp.w / 2 + off, y - sp.up, sp.w, bh);
                     }
                 }
                 g.restore();
@@ -2542,7 +2545,7 @@
             g.setTransform(1,0,0,1,0,0);
         }
         // ----- GIFを作る（ほかの部品は使わない） -----
-        const GIF_DELAY = 4, GIF_FRAMES = TEXT_LOOP * 100 / GIF_DELAY;   // 0.04秒ごと（1秒に25コマ）× 300コマ ＝ 12秒（TEXT_LOOP と同じ長さ）
+        const GIF_DELAY = 4, GIF_FRAMES = TEXT_LOOP * 100 / GIF_DELAY;   // 0.04秒ごと（1秒に25コマ）× 400コマ ＝ 16秒（TEXT_LOOP と同じ長さ）
         // 使う色を255色にしぼる（255番は「前のコマと同じ」のしるし）。色は赤・緑・青を32段階ずつに分けて数える
         function gifPalette(count, sum) {
             const all = []; for (let c = 0; c < 32768; c++) if (count[c]) all.push(c);
@@ -2564,86 +2567,123 @@
             boxes.forEach((b, i) => { for (let k = 0; k < 3; k++) { let v = 0; b.list.forEach(c => v += sum[c * 3 + k]); pal[i * 3 + k] = Math.round(v / b.n); } });
             return { pal, n: boxes.length };
         }
-        // GIFのちぢめ方（LZW）
-        const gifDict = new Uint16Array(4096 * 256);
-        function gifPack(px) {
-            const out = new Uint8Array(Math.ceil(px.length * 1.6) + 64); let len = 0, buf = 0, bits = 0, size = 9, next = 258, cur = px[0];
-            const put = c => { buf |= c << bits; bits += size; while (bits >= 8) { out[len++] = buf & 255; buf >>>= 8; bits -= 8; } };
-            gifDict.fill(0); put(256);
-            for (let i = 1; i < px.length; i++) {
-                const key = cur << 8 | px[i], d = gifDict[key];
-                if (d) { cur = d; continue; }
-                put(cur);
-                if (next === 4096) { put(256); gifDict.fill(0); size = 9; next = 258; }
-                else { if (next >= 1 << size) size++; gifDict[key] = next++; }
-                cur = px[i];
-            }
-            put(cur); put(257); if (bits) out[len++] = buf & 255;
-            return out.subarray(0, len);
+        // GIFの1コマを作る部品。裏の作業員（Worker）の中でもそのまま動くように、外のものは使わない
+        function gifCoder(W, H, pal, n, delay) {
+            const near = new Int16Array(32768).fill(-1), dict = new Uint16Array(4096 * 256), shown = new Uint8Array(W * H), KEEP = 120;   // KEEP：前のコマと色がほとんど同じなら、そのままにして軽くする
+            let last = null;
+            const pick = c => {
+                const r = (c >> 10) * 8 + 4, g = (c >> 5 & 31) * 8 + 4, b = (c & 31) * 8 + 4; let best = 1e9, at = 0;
+                for (let i = 0; i < n; i++) { const x = r - pal[i * 3], y = g - pal[i * 3 + 1], z = b - pal[i * 3 + 2], e = 2 * x * x + 4 * y * y + 3 * z * z; if (e < best) { best = e; at = i; } }
+                return near[c] = at;
+            };
+            const far = (p, k) => { const x = (p & 255) - pal[k * 3], y = (p >> 8 & 255) - pal[k * 3 + 1], z = (p >> 16 & 255) - pal[k * 3 + 2]; return 2 * x * x + 4 * y * y + 3 * z * z; };
+            // ちぢめて（LZW）、255バイトずつの箱に分けて書く
+            const pack = (px, head) => {
+                let out = new Uint8Array(65536 + (px.length >> 3)), len = head.length, box = len, buf = 0, bits = 0, size = 9, next = 258, cur = px[0]; out.set(head); len++;
+                const byte = v => {
+                    if (len + 2 > out.length) { const o = new Uint8Array(out.length * 2); o.set(out); out = o; }
+                    if (len - box === 256) { out[box] = 255; box = len++; }
+                    out[len++] = v;
+                };
+                const put = c => { buf |= c << bits; bits += size; while (bits >= 8) { byte(buf & 255); buf >>>= 8; bits -= 8; } };
+                dict.fill(0); put(256);
+                for (let i = 1; i < px.length; i++) {
+                    const key = cur << 8 | px[i], d = dict[key];
+                    if (d) { cur = d; continue; }
+                    put(cur);
+                    if (next === 4096) { put(256); dict.fill(0); size = 9; next = 258; }
+                    else { if (next >= 1 << size) size++; dict[key] = next++; }
+                    cur = px[i];
+                }
+                put(cur); put(257); if (bits) byte(buf & 255);
+                out[box] = len - box - 1;
+                const all = new Uint8Array(len + 1); all.set(out.subarray(0, len)); return all;   // さいごの0は「この絵はここまで」のしるし（byte で書くと、箱がちょうど一杯のときに0が1つ多く入ってこわれる）
+            };
+            return data => {   // data：1コマの色（RGBA）。前のコマから変わったところだけを書く。はじめのコマは全部書く
+                const now = new Uint32Array(data), first = !last, mark = new Uint8Array(W * H); let x0 = W, y0 = H, x1 = -1, y1 = -1;
+                for (let i = 0, y = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
+                    const p = now[i];
+                    if (!first) { if (p === last[i]) { mark[i] = 255; continue; } }
+                    const c = (p & 255) >> 3 << 10 | (p >> 8 & 255) >> 3 << 5 | (p >> 16 & 255) >> 3, k = near[c] < 0 ? pick(c) : near[c];
+                    if (!first && (k === shown[i] || far(p, shown[i]) <= far(p, k) + KEEP)) { mark[i] = 255; continue; }
+                    mark[i] = shown[i] = k; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+                }
+                last = now;
+                if (x1 < 0) x0 = y0 = x1 = y1 = 0;
+                const w = x1 - x0 + 1, h = y1 - y0 + 1, px = w === W && h === H ? mark : new Uint8Array(w * h), word = v => [v & 255, v >> 8];
+                if (px !== mark) for (let y = 0; y < h; y++) px.set(mark.subarray((y0 + y) * W + x0, (y0 + y) * W + x0 + w), y * w);
+                return pack(px, [0x21, 0xF9, 4, 5, delay, 0, 255, 0, 0x2C, ...word(x0), ...word(y0), ...word(w), ...word(h), 0, 8]);
+            };
         }
-        async function makeGif(m, job, onProgress) {
-            const scale = Math.min(1, (m.base.width > m.base.height ? 1000 : 540) / m.base.width), W = Math.round(m.base.width * scale), H = Math.round(m.base.height * scale);
-            const full = document.createElement('canvas'), small = document.createElement('canvas'); full.width = m.base.width; full.height = m.base.height; small.width = W; small.height = H;
+        // 作業員を1人用意する。使えない機械では、同じ部品をこの場で動かす
+        function gifWorker(args) {
+            try {
+                const url = URL.createObjectURL(new Blob([gifCoder.toString() + ';let code;onmessage=e=>{if(e.data.args){code=gifCoder(...e.data.args);return;}const o=code(e.data.px);postMessage(o,[o.buffer]);};'], { type: 'text/javascript' }));
+                const w = new Worker(url); let ok, ng; URL.revokeObjectURL(url); w.postMessage({ args });
+                w.onmessage = e => ok(e.data); w.onerror = e => { if (ng) ng(new Error(e.message || 'GIF')); };
+                return { code: px => new Promise((a, b) => { ok = a; ng = b; w.postMessage({ px }, [px]); }), stop: () => w.terminate() };
+            } catch (e) { const code = gifCoder(...args); return { code: async px => code(px), stop() {} }; }
+        }
+        const GIF_4K = 3840;   // 4K：長いほうの辺が3840ドット
+        async function makeGif(m, job, onProgress, big, frames = GIF_FRAMES) {
+            const bw = m.base.width, bh = m.base.height, scale = big ? GIF_4K / Math.max(bw, bh) : Math.min(1, (bw > bh ? 1000 : 540) / bw), W = Math.round(bw * scale), H = Math.round(bh * scale);
+            const mk = (w, h, o) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', o); g.imageSmoothingQuality = 'high'; return [c, g]; };
             await Promise.all(m.actors.map(a => a.sixWait));
-            const g = full.getContext('2d'), q = small.getContext('2d', { willReadFrequently: true }); q.imageSmoothingQuality = 'high';
-            const shot = f => { drawMotion(g, m, f * GIF_DELAY / 100); q.drawImage(full, 0, 0, W, H); return q.getImageData(0, 0, W, H).data; };
+            const [full, g] = mk(bw, bh), [, q] = mk(W, H, { willReadFrequently: !big }), base = big ? m.paintBase(scale) : null;
             const rest = () => new Promise(ok => setTimeout(ok, 0));   // 画面が固まらないように、ひと息つく
+            const shot = f => {
+                if (big) drawMotion(q, m, f * GIF_DELAY / 100, scale, base);   // 4K：はじめから大きく描く（引きのばさない）
+                else { drawMotion(g, m, f * GIF_DELAY / 100); q.drawImage(full, 0, 0, W, H); }
+                return q.getImageData(0, 0, W, H).data;
+            };
             // 1) 色を数えて、使う色を決める
             const count = new Float64Array(32768), sum = new Float64Array(32768 * 3);
-            for (let f = 10; f < GIF_FRAMES; f += 23) {   // 13コマ。動きも4つの説明も、まんべんなく入る
-                const d = shot(f);
+            for (let f = 10; f < GIF_FRAMES; f += 23) {   // 動きも4つの説明も、まんべんなく入るように、とびとびに見る
+                drawMotion(g, m, f * GIF_DELAY / 100); const d = g.getImageData(0, 0, bw, bh).data;
                 for (let i = 0; i < d.length; i += 4) { const c = d[i] >> 3 << 10 | d[i + 1] >> 3 << 5 | d[i + 2] >> 3; count[c]++; sum[c * 3] += d[i]; sum[c * 3 + 1] += d[i + 1]; sum[c * 3 + 2] += d[i + 2]; }
                 await rest(); if (job.cancelled) return null;
             }
-            const { pal, n } = gifPalette(count, sum), near = new Int16Array(32768).fill(-1);
-            const pick = c => {
-                const r = (c >> 10) * 8 + 4, gr = (c >> 5 & 31) * 8 + 4, b = (c & 31) * 8 + 4; let best = 1e9, at = 0;
-                for (let i = 0; i < n; i++) { const x = r - pal[i * 3], y = gr - pal[i * 3 + 1], z = b - pal[i * 3 + 2], e = 2 * x * x + 4 * y * y + 3 * z * z; if (e < best) { best = e; at = i; } }
-                return near[c] = at;
-            };
-            // 2) 1コマずつ、前のコマから変わったところだけを書く
-            const word = x => [x & 255, x >> 8], out = [new Uint8Array([...'GIF89a'].map(c => c.charCodeAt(0)).concat(word(W), word(H), [0xF7, 0, 0])), pal,
-                new Uint8Array([0x21, 0xFF, 11, ...[...'NETSCAPE2.0'].map(c => c.charCodeAt(0)), 3, 1, 0, 0, 0])];   // ずっとくり返す
-            let prev = null;
-            for (let f = 0; f < GIF_FRAMES; f++) {
-                const d = shot(f), now = new Uint8Array(W * H); let x0 = W, y0 = H, x1 = -1, y1 = -1;
-                for (let i = 0, y = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
-                    const c = d[i * 4] >> 3 << 10 | d[i * 4 + 1] >> 3 << 5 | d[i * 4 + 2] >> 3, k = near[c] < 0 ? pick(c) : near[c]; now[i] = k;
-                    if (!prev || prev[i] !== k) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-                }
-                if (x1 < 0) x0 = y0 = x1 = y1 = 0;
-                const w = x1 - x0 + 1, h = y1 - y0 + 1, px = new Uint8Array(w * h);
-                for (let y = 0, i = 0; y < h; y++) for (let x = 0, o = (y0 + y) * W + x0; x < w; x++, o++) px[i++] = prev && prev[o] === now[o] ? 255 : now[o];
-                out.push(new Uint8Array([0x21, 0xF9, 4, 5, GIF_DELAY, 0, 255, 0, 0x2C, ...word(x0), ...word(y0), ...word(w), ...word(h), 0, 8]));
-                const z = gifPack(px); for (let i = 0; i < z.length; i += 255) { const b = z.subarray(i, i + 255); out.push(new Uint8Array([b.length]), b); }
-                out.push(new Uint8Array([0])); prev = now;
-                onProgress((f + 1) / GIF_FRAMES); await rest(); if (job.cancelled) return null;
-            }
-            out.push(new Uint8Array([0x3B]));
-            return new Blob(out, { type: 'image/gif' });
+            const { pal, n } = gifPalette(count, sum), word = x => [x & 255, x >> 8];
+            // 2) コマを人数分に分けて、作業員が同時に作る（スマホは2人、パソコンは4人まで）
+            const crew = Math.max(1, Math.min(matchMedia('(pointer: coarse)').matches ? 2 : 4, (navigator.hardwareConcurrency || 2) - 1)), out = new Array(frames); let done = 0, bad = null;
+            await Promise.all(Array.from({ length: crew }, async (_, k) => {
+                const from = Math.round(frames * k / crew), to = Math.round(frames * (k + 1) / crew), hand = gifWorker([W, H, pal, n, GIF_DELAY]);
+                try {
+                    for (let f = from; f < to && !job.cancelled && !bad; f++) {
+                        await rest(); out[f] = new Blob([await hand.code(shot(f).buffer)]);
+                        if (!job.cancelled) onProgress(++done / frames);
+                    }
+                } catch (e) { bad = e; } finally { hand.stop(); }
+            }));
+            if (job.cancelled) return null;
+            if (bad) throw bad;
+            const head = new Uint8Array([...'GIF89a'].map(c => c.charCodeAt(0)).concat(word(W), word(H), [0xF7, 0, 0])),
+                loop = new Uint8Array([0x21, 0xFF, 11, ...[...'NETSCAPE2.0'].map(c => c.charCodeAt(0)), 3, 1, 0, 0, 0]);   // ずっとくり返す
+            return new Blob([head, pal, loop, ...out, new Uint8Array([0x3B])], { type: 'image/gif' });
         }
-        async function saveMotionGif() {
+        async function saveMotionGif(big) {
             if (!motion || gifJob) return;
-            if (gifFile) { await giveGif(); return; }   // もう作ってあるときは、すぐ保存
-            const btn = document.getElementById('imgGifBtn'), h = JSON.parse(localStorage.getItem('rokuseiHistory') || '[]'), it = h[imgPersonIdx] || {};
-            const name = ((it.name || '占い') + '_六星カバラ_動く' + (imgWide ? '_横長' : '')).replace(/[\/:*?"<>|\s]/g, '') + '.gif';
-            const job = gifJob = { cancelled: false }; btn.disabled = true; btn.style.opacity = '.75'; btn.textContent = '🎞️ GIFを作っています… 0%';
+            const kind = big ? '4k' : '', wait = big ? '✨ 4KのGIFを作っています… ' : '🎞️ GIFを作っています… ';
+            if (gifFiles[kind]) { await giveGif(kind); return; }   // もう作ってあるときは、すぐ保存
+            const btn = document.getElementById(big ? 'imgGif4kBtn' : 'imgGifBtn'), h = JSON.parse(localStorage.getItem('rokuseiHistory') || '[]'), it = h[imgPersonIdx] || {};
+            const name = ((it.name || '占い') + '_六星カバラ_動く' + (imgWide ? '_横長' : '') + (big ? '_4K' : '')).replace(/[\/:*?"<>|\s]/g, '') + '.gif';
+            const job = gifJob = { cancelled: false }; GIF_BTNS.forEach(([id]) => { const b = document.getElementById(id); b.disabled = true; b.style.opacity = '.75'; }); btn.textContent = wait + '0%';
             let blob = null;
-            try { blob = await makeGif(motion, job, p => { if (!job.cancelled) btn.textContent = '🎞️ GIFを作っています… ' + Math.floor(p * 100) + '%'; }); } catch (e) { console.error(e); }
+            try { blob = await makeGif(motion, job, p => { if (!job.cancelled) btn.textContent = wait + Math.floor(p * 100) + '%'; }, big); } catch (e) { console.error(e); }
             if (job.cancelled) return;
             gifJob = null; resetGifBtn();
-            if (!blob) { alert('GIFを作れませんでした。'); return; }
-            gifFile = new File([blob], name, { type: 'image/gif' });
-            await giveGif();
+            if (!blob) { alert(big ? '4KのGIFを作れませんでした。この機械では重すぎるのかもしれません。もう1つのGIFのボタンをためしてください。' : 'GIFを作れませんでした。'); return; }
+            gifFiles[kind] = new File([blob], name, { type: 'image/gif' });
+            await giveGif(kind);
         }
-        async function giveGif() {
-            const file = gifFile, btn = document.getElementById('imgGifBtn');
+        async function giveGif(kind) {
+            const file = gifFiles[kind], btn = document.getElementById(kind ? 'imgGif4kBtn' : 'imgGifBtn');
             if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {   // スマホ：共有の画面から「画像を保存」
                 try { await navigator.share({ files: [file] }); return; }
                 catch (e) {
                     if (e && e.name === 'AbortError') return;
                     // 作っている間に時間がたつと、もう一度押さないと共有の画面を出せない
-                    if (e && e.name === 'NotAllowedError') { if (gifFile === file) btn.textContent = '✅ GIFができました。ここを押して保存'; return; }
+                    if (e && e.name === 'NotAllowedError') { if (gifFiles[kind] === file) btn.textContent = '✅ GIFができました。ここを押して保存'; return; }
                 }
             }
             const a = document.createElement('a'), url = URL.createObjectURL(file); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
@@ -3808,9 +3848,9 @@
             const finalY=drawContent(mcv.getContext('2d'));
             // 2) 余白を詰めてぴったりの高さで本番描画
             const H=Math.round(finalY + 58);
-            function paint(actors){
-            const cv=document.createElement('canvas'); cv.width=FW; cv.height=H;
-            const ctx=cv.getContext('2d');
+            function paint(actors, z=1){   // z＝何倍の細かさで描くか（4KのGIF用）
+            const cv=document.createElement('canvas'); cv.width=Math.round(FW*z); cv.height=Math.round(H*z);
+            const ctx=cv.getContext('2d'); if(z!==1){ ctx.imageSmoothingQuality='high'; ctx.scale(z,z); }
             const bg=ctx.createLinearGradient(0,0,0,H); bg.addColorStop(0,'#f6f1ff'); bg.addColorStop(1,'#eaf3ff');
             ctx.fillStyle=bg; ctx.fillRect(0,0,FW,H);
             roundRectPath(ctx,22,22,FW-44,H-44,30); ctx.fillStyle='#ffffff'; ctx.fill();
@@ -3822,7 +3862,7 @@
             const cv=paint(), actors=[], base=noIllust?null:paint(actors);   // cv＝保存する画像、base＝キャラクターのいない絵
             document.getElementById('exportedImage').src = cv.toDataURL();
             document.getElementById('detailModal').style.display='none'; imageBackToDetail = true;
-            if(base && actors.length) startMotion(base, actors); else stopMotion();
+            if(base && actors.length) startMotion(base, actors, z=>paint([], z)); else stopMotion();
             setImagePersonMode(index);
             document.getElementById('imageModal').style.display='flex';
         }
