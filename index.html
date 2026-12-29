@@ -3621,7 +3621,7 @@
                 }
                 if(!noIllust){
                     const ks=_chibiKeys(item).filter(k=>_chibiCache[k]), imgs=ks.map(k=>_chibiCache[k]), w=wide?(ks.length>1?176:200):160, h=w*138/120;
-                    const lab=item.isReigou && imgs.length===2 ? 28 : 0, rh=h+lab+4;   // 霊合星人だけ、絵の上に「表」「裏」の札（2人は縦に並べる）
+                    const lab=item.isReigou && imgs.length===2 ? 28 : 0, sep=lab?40:0, rh=h+lab+4+sep;   // 霊合星人だけ、絵の上に「表」「裏」の札（2人は縦に並べる。sep＝上の人と下の人の間のすき間）
                     imgs.forEach((im,i)=>{
                         const ix=wide?166:cx-150+blockShift, ry=y+i*rh;   // 絵は左に寄せて、右に一言（五星三心と同じ並び）
                         if(lab){
@@ -3640,7 +3640,7 @@
                         }
                     });
                     ctx.textAlign='center';
-                    if(imgs.length) y+=rh*imgs.length+18;
+                    if(imgs.length) y+=rh*imgs.length-sep+18;
                 }
                 ctx.fillStyle=starColors[item.starClass]||'#333'; ctx.font='bold 30px sans-serif';
                 ctx.fillText(item.star, cx, y); y+=26;
