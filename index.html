@@ -1436,7 +1436,7 @@
             <button style="width:100%; padding:10px; border:none; border-radius:10px; background:#f2f2f7;" onclick="closeImageModal()">閉じる</button>
         </div>
     </div>
-    <script src="six-ugoki.js?v=3"></script>   <!-- 六星の人の動き。直したら v を1つ上げる -->
+    <script src="six-ugoki.js?v=4"></script>   <!-- 六星の人の動き。直したら v を1つ上げる -->
     <script>
         /* ===== カバラ数秘術データ ===== */
         const KAB = {
@@ -1592,7 +1592,7 @@
             jupiter: { w:'頼れる親分肌',   p:'前に出るリーダー', m:'縁の下の支え役' },
             mercury: { w:'堅実な現実派',   p:'愛想よい行動派', m:'家庭的な安定派' }
         };
-        // 動く絵（GIF）で、上の一言と4秒ごとに順番に入れかわる特徴。1組＝[見出し, 文, 見出し, 文]（見出しの色は STAR_MEN_COL）
+        // 動く絵（GIF）で、上の一言と5秒ごとに順番に入れかわる特徴。1組＝[見出し, 文, 見出し, 文]（見出しの色は STAR_MEN_COL）
         const STAR_MEN = {
             saturn:  [['性格','理想が高い','','誇り高い'],['よいところ','まじめ、正義感が強い','気をつけるところ','がんこ、孤立しやすい'],['恋愛','恋に慎重','お金','お金に執着しない']],
             venus:   [['性格','明るく自由','','新しいもの好き'],['よいところ','行動が早い、頭の回転が速い','気をつけるところ','あきっぽい、束縛が苦手'],['恋愛','恋に積極的','お金','使うのも早い']],
@@ -2346,8 +2346,8 @@
         }
         // ===== キャラクターが動く絵と、GIFの保存 =====
         // 画像を「動かない部分（base）」と「キャラクター（actors）」に分けて、キャラクターだけ動かして重ねる
-        const MOTION_LOOP = 4;   // 4秒でひとまわり。カバラのキャラクターは性格に合った動きをくり返し、六星と五星三心は1人ずつちがう2秒の動き（six-ugoki.js）を2回くり返す。GIFもこの長さで、切れ目なくつながる
-        const TEXT_STEP = 4, TEXT_LOOP = TEXT_STEP * 4;   // 数の下の説明は4秒ごとに4つ（いつもの説明・よい面・気をつける面・向いていること）。16秒でひとまわり＝動き4回分なので、切れ目なくつながる
+        const MOTION_LOOP = 5;   // カバラのキャラクターと、まわりの飾りは5秒でひとまわり。六星と五星三心は1人ずつちがう4秒の動き（six-ugoki.js）。どちらも TEXT_LOOP（20秒）をわりきれるので、GIFは切れ目なくつながる
+        const TEXT_STEP = 5, TEXT_LOOP = TEXT_STEP * 4;   // 数の下の説明は5秒ごとに4つ（いつもの説明・よい面・気をつける面・向いていること）。20秒でひとまわり
         // 今の時間に出す説明をかく。draws＝4つの説明をかく関数。切りかわるときは、前のが上へ消えて、次のが下から出る
         function drawTurns(g, draws, sec) {
             const n = draws.length, t = (sec || 0) % (TEXT_STEP * n), i = Math.floor(t / TEXT_STEP), k = t - i * TEXT_STEP, F = 0.6;
@@ -2419,16 +2419,16 @@
             'gg:chameleon': { fx: 'dots',  col: '#5fc27a', at: [0.02, 0.96] },
             'gg:indian':    { fx: 'note',  col: '#ff8a5c', at: [0.02, 0.96] },
             // カバラ
-            'kab:1':  { fx: 'star',  col: '#ff8fa3', at: [0.2, 0.6],   pose: v => ({ ...hop(v, 0.05, 0.45, 0.26), grow: 0.13 * hold(v, 0.52, 0.64, 0.82, 0.96) }) },   // 先頭に立つ：大きくとんで、どんと前に出る
+            'kab:1':  { fx: 'star',  col: '#ff8fa3', at: [0.2, 0.6],   pose: v => ({ ...hop(v, 0.08, 0.42, 0.22), grow: 0.11 * hold(v, 0.52, 0.64, 0.82, 0.96) }) },   // 先頭に立つ：大きくとんで、どんと前に出る
             'kab:2':  { fx: 'heart', col: '#5fb8f0', at: [0.1, 0.8],   pose: v => ({ rot: 0.17 * (hold(v, 0.02, 0.18, 0.32, 0.48) - hold(v, 0.52, 0.68, 0.82, 0.98)) }) },   // 人によりそう：右の人にも左の人にも、そっとよりそう
-            'kab:3':  { fx: 'note',  col: '#ffb52e', at: [0.05, 0.9],  pose: v => ({ ...jumpPose((v * 5) % 1, 0.11), rot: 0.16 * Math.sin(v * Math.PI * 10) }) },   // 楽しむ子ども：ぴょんぴょんはしゃぐ
-            'kab:4':  { fx: 'puff',  col: '#b59f86', at: [0.1, 0.8],   pose: v => step(v, 6, 0.06, 0.05) },   // きちょうめん：同じ調子で、いち、に、いち、に
+            'kab:3':  { fx: 'note',  col: '#ffb52e', at: [0.05, 0.9],  pose: v => ({ ...jumpPose((v * 3) % 1, 0.13), rot: 0.1 * Math.sin(v * Math.PI * 6) }) },   // 楽しむ子ども：ぴょんぴょんはしゃぐ
+            'kab:4':  { fx: 'puff',  col: '#b59f86', at: [0.1, 0.8],   pose: v => step(v, 4, 0.06, 0.05) },   // きちょうめん：同じ調子で、いち、に、いち、に
             'kab:5':  { fx: 'leaf',  col: '#3fc79c', at: [0.15, 0.7],  pose: v => ({ mid: 1, rot: Math.PI * 2 * easeIO(part(v, 0.15, 0.6)), dy: -0.17 * E(part(v, 0.1, 0.65)), dx: 0.12 * Math.sin(v * Math.PI * 2) }) },   // 自由な冒険家：宙返りしながら飛びまわる
-            'kab:6':  { fx: 'heart', col: '#ff6fae', at: [0.05, 0.9],  pose: v => { const k = (v * 4) % 1; return { grow: 0.13 * E(part(k, 0, 0.35)) + 0.08 * E(part(k, 0.35, 0.65)) }; } },   // 愛情深い：心臓みたいに、どきん、どきん
-            'kab:7':  { fx: 'spark', col: '#7d97ff', at: [0.62, 0.36], pose: v => ({ bend: 0.2 * hold(v, 0.03, 0.22, 0.5, 0.6), ...hop(v, 0.64, 0.92, 0.13) }) },   // 考える人：じっと考えて、ひらめく
-            'kab:8':  { fx: 'flame', col: '#ff7a33', at: [0.4, 0.55],  pose: v => ({ sy: 1 - 0.14 * hold(v, 0.02, 0.2, 0.38, 0.45), grow: 0.19 * hold(v, 0.38, 0.47, 0.76, 0.95), dx: 0.015 * Math.sin(v * Math.PI * 40) * hold(v, 0.05, 0.2, 0.38, 0.45) }) },   // パワフル：力をためて、どーん
+            'kab:6':  { fx: 'heart', col: '#ff6fae', at: [0.05, 0.9],  pose: v => { const k = (v * 3) % 1; return { grow: 0.11 * E(part(k, 0, 0.35)) + 0.08 * E(part(k, 0.35, 0.65)) }; } },   // 愛情深い：心臓みたいに、どきん、どきん
+            'kab:7':  { fx: 'spark', col: '#7d97ff', at: [0.62, 0.36], pose: v => ({ bend: 0.16 * hold(v, 0.03, 0.22, 0.5, 0.6), ...hop(v, 0.64, 0.92, 0.13) }) },   // 考える人：じっと考えて、ひらめく
+            'kab:8':  { fx: 'flame', col: '#ff7a33', at: [0.4, 0.55],  pose: v => ({ sy: 1 - 0.14 * hold(v, 0.02, 0.2, 0.38, 0.45), grow: 0.15 * hold(v, 0.38, 0.5, 0.76, 0.95), dx: 0.012 * Math.sin(v * Math.PI * 28) * hold(v, 0.05, 0.2, 0.38, 0.45) }) },   // パワフル：力をためて、どーん
             'kab:9':  { fx: 'spark', col: '#a889ff', at: [0.1, 0.8],   pose: v => ({ dy: -0.08 * (1 - Math.cos(v * Math.PI * 2)), rot: 0.05 * Math.sin(v * Math.PI * 4) }) },   // 思いやりの賢者：ゆったり、ふんわりうかぶ
-            'kab:11': { fx: 'wave',  col: '#b45cff', at: [0.35, 0.6],  pose: v => ({ dx: 0.03 * Math.sin(v * Math.PI * 36) * E(part(v, 0.33, 0.6)), dy: -0.12 * hold(v, 0.38, 0.55, 0.75, 0.95) }) },   // 直感を伝える：ぴぴっと受けとって、うき上がる
+            'kab:11': { fx: 'wave',  col: '#b45cff', at: [0.35, 0.6],  pose: v => ({ dx: 0.025 * Math.sin(v * Math.PI * 20) * E(part(v, 0.33, 0.6)), dy: -0.12 * hold(v, 0.38, 0.55, 0.75, 0.95) }) },   // 直感を伝える：ぴぴっと受けとって、うき上がる
             'kab:22': { fx: 'star',  col: '#f0b92e', at: [0.45, 0.5],  pose: v => ({ grow: 0.06 * (easeIO(part(v, 0.05, 0.14)) + easeIO(part(v, 0.24, 0.33)) + easeIO(part(v, 0.43, 0.52))) - 0.18 * easeIO(part(v, 0.8, 0.97)) }) },   // 大きなものを築く：一段、二段、三段と大きくなる
             'kab:33': { fx: 'heart', col: 'rainbow', at: [0.05, 0.9],  pose: v => ({ dy: -0.08 * (1 - Math.cos(v * Math.PI * 2)), turn: spin(v, 0.2, 0.75, 1), grow: 0.07 * E(v) }) }   // 宇宙の愛：うかんで回りながら、愛をふりまく
         };
@@ -2529,7 +2529,7 @@
                 g.globalAlpha = 1 - k / 15; if (k) { g.fillStyle = '#ffd45e'; g.beginPath(); g.arc(22 + x, 22 + y, 4 * (1 - k / 15), 0, T); g.fill(); } else drawStar(g, 22 + x, 22 + y, 5, 11, 5, '#ffc02e');
             }
             [[-235,52],[-190,98],[-262,122],[235,52],[190,98],[262,122]].forEach(([x, y], k) => {
-                const v = Math.max(0, Math.sin((t / 2 + k * 0.37) * T)); if (!v) return;
+                const v = Math.max(0, Math.sin((t / 2.5 + k * 0.37) * T)); if (!v) return;
                 g.globalAlpha = v; drawStar(g, W / 2 + x, y, 4, 5 + 8 * v, 2 + v, k % 2 ? '#c77dff' : '#ffcf3f');
             });
             g.globalAlpha = 1;
@@ -2539,7 +2539,7 @@
                 if (a.pic && a.pic.key && a.six !== 'no') {   // 六星の人
                     const p = a.pic, ring = MOTION_ACT[a.move], fire = p.rim && ring && ring.fx === 'ring'; place(a.tf);   // 鳳凰座は、丸い絵のうしろに炎の輪
                     if (fire) drawRingFire(g, a, t / MOTION_LOOP, ring);
-                    if (window.SixUgoki && SixUgoki.ready(a.six)) SixUgoki.draw(g, a.six, t + stars.indexOf(a) * 0.68, p.x, p.y, p.w);
+                    if (window.SixUgoki && SixUgoki.ready(a.six)) SixUgoki.draw(g, a.six, sec + stars.indexOf(a) * 1.36, p.x, p.y, p.w);
                     else { loadSix(a); a.draw(g); }
                     if (p.rim) p.rim(g);
                     if (fire) drawRingGlint(g, a, t / MOTION_LOOP, ring);
@@ -2571,7 +2571,7 @@
             g.setTransform(1,0,0,1,0,0);
         }
         // ----- GIFを作る（ほかの部品は使わない） -----
-        const GIF_DELAY = 4, GIF_FRAMES = TEXT_LOOP * 100 / GIF_DELAY;   // 0.04秒ごと（1秒に25コマ）× 400コマ ＝ 16秒（TEXT_LOOP と同じ長さ）
+        const GIF_DELAY = 4, GIF_FRAMES = TEXT_LOOP * 100 / GIF_DELAY;   // 0.04秒ごと（1秒に25コマ）× 500コマ ＝ 20秒（TEXT_LOOP と同じ長さ）
         // 使う色を255色にしぼる（255番は「前のコマと同じ」のしるし）。色は赤・緑・青を32段階ずつに分けて数える
         function gifPalette(count, sum) {
             const all = []; for (let c = 0; c < 32768; c++) if (count[c]) all.push(c);
@@ -3842,18 +3842,18 @@
                     let fs=big?28:26; do{ ctx.font=`bold ${fs}px sans-serif`; }while(ctx.measureText(nameT).width>tw && --fs>16);
                     ctx.fillStyle='#111'; ctx.fillText(nameT, tx, c+8);
                     ctx.fillStyle='#555'; ctx.font='16px sans-serif';
-                    const lines=(ctx, text, ly)=>{
+                    const lines=(ctx, text, ly, lh=22)=>{
                         let line=''; ctx.textAlign='left';
                         for(const k of text){
-                            if(line && ctx.measureText(line+k).width>tw && !'、。」）'.includes(k)){ ctx.fillText(line, tx, ly); ly+=22; line=''; }
+                            if(line && ctx.measureText(line+k).width>tw && !'、。」）'.includes(k)){ ctx.fillText(line, tx, ly); ly+=lh; line=''; }
                             line+=k;
                         }
                         if(line) ctx.fillText(line, tx, ly);
                     };
                     const first=ctx=>{ ctx.fillStyle='#555'; ctx.font='16px sans-serif'; lines(ctx, kabCatch(labelJp, num, info, big), c+36); };
                     turns(first, num, (ctx, head, col, text)=>{
-                        ctx.textAlign='left'; ctx.fillStyle=col; ctx.font='bold 16px sans-serif'; ctx.fillText(head, tx, c+36);
-                        ctx.fillStyle='#333'; ctx.font='16px sans-serif'; lines(ctx, text, c+59);
+                        ctx.textAlign='left'; ctx.fillStyle=col; ctx.font='bold 18px sans-serif'; ctx.fillText(head, tx, c+37);
+                        ctx.fillStyle='#333'; ctx.font='bold 21px sans-serif'; lines(ctx, text.match(/[^、]+、?/g), c+63, 27);   // 「、」の所で行をかえる
                     });
                     ctx.textAlign='center'; y+=rowH;
                 }
@@ -3881,9 +3881,9 @@
                     const ty=y, first=ctx=>{ ctx.fillStyle='#555'; ctx.font='14px sans-serif'; return wrapCenter(ctx, kabCatch(labelJp, num, info, big), cx, ty, W-120, 21); };
                     ctx.save(); ctx.globalAlpha=0; y=first(ctx); ctx.restore();   // 高さだけはかる
                     turns(first, num, (ctx, head, col, text)=>{   // 見出し（色つき）＋文を、1行で真ん中に
-                        const hf='bold 15px sans-serif', tf='15px sans-serif', gap=12;
+                        const hf='bold 20px sans-serif', tf='bold 20px sans-serif', gap=12, by=ty+3;
                         ctx.font=hf; const hw=ctx.measureText(head).width; ctx.font=tf; const x=cx-(hw+gap+ctx.measureText(text).width)/2;
-                        ctx.textAlign='left'; ctx.fillStyle=col; ctx.font=hf; ctx.fillText(head, x, ty); ctx.fillStyle='#333'; ctx.font=tf; ctx.fillText(text, x+hw+gap, ty); ctx.textAlign='center';
+                        ctx.textAlign='left'; ctx.fillStyle=col; ctx.font=hf; ctx.fillText(head, x, by); ctx.fillStyle='#333'; ctx.font=tf; ctx.fillText(text, x+hw+gap, by); ctx.textAlign='center';
                     });
                     y += 4;
                 }

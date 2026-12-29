@@ -1,9 +1,9 @@
-// 六星占術の24人と、五星三心占いの12人の動き（1人2秒でひとまわり）
+// 六星占術の24人と、五星三心占いの12人の動き（1人4秒でひとまわり）
 // もとの絵（img/six-*.png）を細かい網に分けて、腕・頭・髪・目・持ち物を別々に曲げる。絵そのものは変えない。
 // 場所の数字は、絵を 幅500・高さ575 と見たときのもの。
 (function () {
   'use strict';
-  const LOOP = 2, IW = 500, IH = 575;
+  const LOOP = 4, IW = 500, IH = 575;
   const PAD = { l: 110, r: 110, t: 150, b: 30 };            // 絵のまわりの、飾りが出るための余白
   const SW = IW + PAD.l + PAD.r, SH = IH + PAD.t + PAD.b;
   const T = Math.PI * 2;
@@ -157,7 +157,7 @@
   const rnd = i => { const x = Math.sin(i * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
 
   // ---------- 1人ずつの動き ----------
-  // pose(v, o): 体の形。 back / front(g, v, o): うしろと手前の飾り。v は 0〜1（2秒）。o は体の場所。o.s は大きさ、o.at(x,y) は動いたあとの場所
+  // pose(v, o): 体の形。 back / front(g, v, o): うしろと手前の飾り。v は 0〜1（4秒）。o は体の場所。o.s は大きさ、o.at(x,y) は動いたあとの場所
   // a,b=腕の回し方 ax,ay,as=ずらす・大きさ  hr,hx,hy=頭  ha=髪  bl=まばたき blL,blR=片目  bend=しなり lift=のび上がり sq=つぶれ dy=しずむ dx=横 turn=横まわり
   const ACT = {
     'saturn+m': { name: '出発しんこう！', about: '腕をぐっと引いてから、行き先をビシッと指さす。まっ先に動く探検家',
