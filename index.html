@@ -1512,6 +1512,22 @@
             22:'壮大な夢を現実にする建築家。構想力と実行力を兼ね備えたカリスマ。',
             33:'枠を超えた大きな愛と包容力。型破りな発想で人を癒す稀有な存在。'
         };
+        // 動く絵（GIF）で、数の下の説明と順番に入れかわる文：[よい面, 気をつける面, 向いていること]
+        const KAB_MEN = {
+            1:['行動が早い、自分で決める、負けずぎらい','わがまま、人にたよれない','経営、新しいことを始める'],
+            2:['やさしい、聞き上手、協力できる','決められない、人に合わせすぎる','補佐、相談役、看護'],
+            3:['明るい、アイデアが多い、表現が上手','あきっぽい、気分で動く','芸術、話す仕事、企画'],
+            4:['まじめ、こつこつ続ける、信用される','がんこ、変化が苦手','事務、技術、管理'],
+            5:['好奇心が強い、変化に強い、社交的','落ち着かない、続かない','営業、旅行、情報の仕事'],
+            6:['思いやり、責任感、美しいものが好き','おせっかい、心配しすぎる','教育、福祉、美容'],
+            7:['深く調べる、分析が得意、ひとりで集中できる','心を閉じやすい、理屈っぽい','研究、専門職'],
+            8:['目標に強い、まとめる力、お金の感覚','強引、働きすぎる','経営、金融、大きな仕事'],
+            9:['心が広い、人の役に立ちたい、物知り','理想が高すぎる、あいまい','奉仕、医療、国際的な仕事'],
+            11:['直感がするどい、人の気持ちがわかる','神経が疲れやすい、考えが散らばる','芸術、相談役、発信'],
+            22:['実行力がとても大きい、人を巻きこむ','背負いすぎる、がんこ','大きな事業、建築、組織づくり'],
+            33:['やさしい、人のためにつくす','自分をぎせいにしすぎる','教育、カウンセリング、福祉']
+        };
+        const KAB_MEN_HEAD = [['よい面','#1f8a4c'],['気をつける面','#c0562b'],['向いていること','#2b6cb8']];
         // 星人ごとの ＋（プラス）／－（マイナス）の特徴
         const STAR_PM = {
             'color-saturn':  { plus:'明るく行動的で表に出るタイプ。積極的に動き、人を引っ張っていく努力家。', minus:'内向的で慎重なタイプ。じっくり考え、コツコツ努力を重ねる我慢強い頑張り屋。' },
@@ -2304,6 +2320,13 @@
         // ===== キャラクターが動く絵と、GIFの保存 =====
         // 画像を「動かない部分（base）」と「キャラクター（actors）」に分けて、キャラクターだけ動かして重ねる
         const MOTION_LOOP = 4;   // 4秒でひとまわり。カバラのキャラクターは性格に合った動きをくり返し、六星と五星三心は1人ずつちがう2秒の動き（six-ugoki.js）を2回くり返す。GIFもこの長さで、切れ目なくつながる
+        const TEXT_STEP = 3, TEXT_LOOP = TEXT_STEP * 4;   // 数の下の説明は3秒ごとに4つ（いつもの説明・よい面・気をつける面・向いていること）。12秒でひとまわり＝動き3回分なので、切れ目なくつながる
+        // 今の時間に出す説明をかく。draws＝4つの説明をかく関数。切りかわるときは、前のが上へ消えて、次のが下から出る
+        function drawTurns(g, draws, sec) {
+            const n = draws.length, t = (sec || 0) % (TEXT_STEP * n), i = Math.floor(t / TEXT_STEP), k = t - i * TEXT_STEP, F = 0.28;
+            const inn = easeIO(Math.min(1, k / F)), out = easeIO(Math.max(0, (k - TEXT_STEP + F) / F));
+            g.save(); g.globalAlpha = inn * (1 - out); g.translate(0, 7 * (1 - inn) - 7 * out); draws[i](g); g.restore();
+        }
         let motion = null, motionRaf = 0, gifJob = null, gifFile = null;
         function stopMotion() {
             cancelAnimationFrame(motionRaf); motion = null; gifFile = null;
@@ -2483,7 +2506,7 @@
             g.globalAlpha = 1;
             const stars = m.actors.filter(a => a.move !== 'still');
             m.actors.forEach(a => {
-                if (a.move === 'still') { g.setTransform(a.tf); a.draw(g); return; }
+                if (a.move === 'still') { g.setTransform(a.tf); a.draw(g, sec); return; }
                 if (a.pic && a.pic.key && a.six !== 'no') {   // 六星の人
                     const p = a.pic, ring = MOTION_ACT[a.move], fire = p.rim && ring && ring.fx === 'ring'; g.setTransform(a.tf);   // 鳳凰座は、丸い絵のうしろに炎の輪
                     if (fire) drawRingFire(g, a, t / MOTION_LOOP, ring);
@@ -2519,7 +2542,7 @@
             g.setTransform(1,0,0,1,0,0);
         }
         // ----- GIFを作る（ほかの部品は使わない） -----
-        const GIF_FRAMES = 50, GIF_DELAY = 8;   // 50コマ × 0.08秒 ＝ 4秒（MOTION_LOOP と同じ長さ）
+        const GIF_DELAY = 4, GIF_FRAMES = TEXT_LOOP * 100 / GIF_DELAY;   // 0.04秒ごと（1秒に25コマ）× 300コマ ＝ 12秒（TEXT_LOOP と同じ長さ）
         // 使う色を255色にしぼる（255番は「前のコマと同じ」のしるし）。色は赤・緑・青を32段階ずつに分けて数える
         function gifPalette(count, sum) {
             const all = []; for (let c = 0; c < 32768; c++) if (count[c]) all.push(c);
@@ -2567,7 +2590,7 @@
             const rest = () => new Promise(ok => setTimeout(ok, 0));   // 画面が固まらないように、ひと息つく
             // 1) 色を数えて、使う色を決める
             const count = new Float64Array(32768), sum = new Float64Array(32768 * 3);
-            for (let f = 0; f < GIF_FRAMES; f += 5) {
+            for (let f = 10; f < GIF_FRAMES; f += 23) {   // 13コマ。動きも4つの説明も、まんべんなく入る
                 const d = shot(f);
                 for (let i = 0; i < d.length; i += 4) { const c = d[i] >> 3 << 10 | d[i + 1] >> 3 << 5 | d[i + 2] >> 3; count[c]++; sum[c * 3] += d[i]; sum[c * 3 + 1] += d[i + 1]; sum[c * 3 + 2] += d[i + 2]; }
                 await rest(); if (job.cancelled) return null;
@@ -3699,6 +3722,14 @@
                 secHead('橙花式カバラ数秘術', '#7b2fbf'); y-=14;
                 // 横長のときは、絵を左・文字を右に置いて横の空白を埋める。3人の高さは左の列の高さに合わせて広げる
                 const rowH=Math.max(196, Math.min(290, (leftY-colTop-80)/3));
+                const kabCatch=(labelJp, num, info, big)=>big?info.catch:(labelJp==='魂の数'?(SOUL[num]||info.catch):(MISSION[num]||info.catch));
+                // 数の下の説明。保存する画像には first だけをかく。動く絵では、よい面・気をつける面・向いていることと順番に入れかわる
+                function turns(first, num, page){
+                    const men=KAB_MEN[num];
+                    if(!actors || !men){ first(ctx); return; }
+                    const draws=[first, ...men.map((text,i)=>c=>page(c, KAB_MEN_HEAD[i][0], KAB_MEN_HEAD[i][1], text))];
+                    actor('still', 0, 0, 0, (c, sec)=>drawTurns(c, draws, sec));
+                }
                 function blockWide(labelJp, sub, num, info, big, ch){
                     const r=big?74:68, mx=166, my=y+rowH/2+r*0.18, tx=286, tw=W-62-tx, c=y+rowH/2;
                     actor('kab:'+num, mx, my+r*1.1, r*2.5, c=>drawMascot(c, mx, my, r, num, ch[1]));
@@ -3714,12 +3745,19 @@
                     let fs=big?28:26; do{ ctx.font=`bold ${fs}px sans-serif`; }while(ctx.measureText(nameT).width>tw && --fs>16);
                     ctx.fillStyle='#111'; ctx.fillText(nameT, tx, c+8);
                     ctx.fillStyle='#555'; ctx.font='16px sans-serif';
-                    let line='', ly=c+36;
-                    for(const k of (big?info.catch:(labelJp==='魂の数'?(SOUL[num]||info.catch):(MISSION[num]||info.catch)))){
-                        if(line && ctx.measureText(line+k).width>tw && !'、。」）'.includes(k)){ ctx.fillText(line, tx, ly); ly+=22; line=''; }
-                        line+=k;
-                    }
-                    if(line) ctx.fillText(line, tx, ly);
+                    const lines=(ctx, text, ly)=>{
+                        let line=''; ctx.textAlign='left';
+                        for(const k of text){
+                            if(line && ctx.measureText(line+k).width>tw && !'、。」）'.includes(k)){ ctx.fillText(line, tx, ly); ly+=22; line=''; }
+                            line+=k;
+                        }
+                        if(line) ctx.fillText(line, tx, ly);
+                    };
+                    const first=ctx=>{ ctx.fillStyle='#555'; ctx.font='16px sans-serif'; lines(ctx, kabCatch(labelJp, num, info, big), c+36); };
+                    turns(first, num, (ctx, head, col, text)=>{
+                        ctx.textAlign='left'; ctx.fillStyle=col; ctx.font='bold 16px sans-serif'; ctx.fillText(head, tx, c+36);
+                        ctx.fillStyle='#333'; ctx.font='16px sans-serif'; lines(ctx, text, c+59);
+                    });
                     ctx.textAlign='center'; y+=rowH;
                 }
                 function block(labelJp, sub, num, info, big){
@@ -3743,8 +3781,13 @@
                     ctx.fillText(`${labelJp}　${sub}`, cx, y); y+=26;
                     ctx.fillStyle='#111'; ctx.font=`bold ${big?24:21}px sans-serif`;
                     ctx.fillText(`${num}　${info.name}${isMaster(num)?' ✦':''}`, cx, y); y+=24;
-                    ctx.fillStyle='#555'; ctx.font='14px sans-serif';
-                    y = wrapCenter(ctx, big?info.catch:(labelJp==='魂の数'?(SOUL[num]||info.catch):(MISSION[num]||info.catch)), cx, y, W-120, 21);
+                    const ty=y, first=ctx=>{ ctx.fillStyle='#555'; ctx.font='14px sans-serif'; return wrapCenter(ctx, kabCatch(labelJp, num, info, big), cx, ty, W-120, 21); };
+                    ctx.save(); ctx.globalAlpha=0; y=first(ctx); ctx.restore();   // 高さだけはかる
+                    turns(first, num, (ctx, head, col, text)=>{   // 見出し（色つき）＋文を、1行で真ん中に
+                        const hf='bold 15px sans-serif', tf='15px sans-serif', gap=12;
+                        ctx.font=hf; const hw=ctx.measureText(head).width; ctx.font=tf; const x=cx-(hw+gap+ctx.measureText(text).width)/2;
+                        ctx.textAlign='left'; ctx.fillStyle=col; ctx.font=hf; ctx.fillText(head, x, ty); ctx.fillStyle='#333'; ctx.font=tf; ctx.fillText(text, x+hw+gap, ty); ctx.textAlign='center';
+                    });
                     y += 4;
                 }
                 block('鍵の数','（運命数・人生のメイン）', kNum, kInf, true);
