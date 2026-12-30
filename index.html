@@ -242,6 +242,9 @@
         .modal-content { background: white; padding: 20px; border-radius: 16px; width: 85%; text-align: center; }
         #exportedImage { max-width: 100%; max-height: 62vh; height: auto; margin: 10px 0; border-radius: 8px; border: 1px solid #ddd; }
         #imageModal .modal-content { max-height: 92vh; overflow-y: auto; position: relative; }
+        /* 画像・GIFを保存できたときのお知らせ */
+        #imgSavedMsg { position:fixed; left:50%; bottom:calc(28px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:#2e8b57; color:#fff; font-size:16px; font-weight:bold; padding:13px 24px; border-radius:24px; box-shadow:0 4px 16px rgba(0,0,0,.3); z-index:99999; opacity:0; transition:opacity .2s; pointer-events:none; white-space:nowrap; }
+        #imgSavedMsg.show { opacity:1; }
         /* キャラクターが動く絵。画像の上にぴったり重ねる（さわった操作は下の画像に通すので、長押しの保存もできる） */
         #imgMotion { display: none; position: absolute; pointer-events: none; border-radius: 8px; }
         /* 「この人を画像で表示」のときは、説明を出さずに、画像を1画面に収まるいちばん大きな大きさで */
@@ -1417,6 +1420,7 @@
             <button style="width:100%; padding:11px; border:none; border-radius:10px; background:#f2f2f7; font-weight:bold; margin-top:10px; cursor:pointer;" onclick="closeKc()">閉じる</button>
         </div>
     </div>
+    <div id="imgSavedMsg" role="status" aria-live="polite"></div>
     <div id="imageModal" class="modal-overlay">
         <div class="modal-content">
             <div style="text-align:right; margin-bottom:2px;"><button style="padding:6px 14px; border:none; border-radius:8px; background:#f2f2f7; font-weight:bold; cursor:pointer; font-size:13px;" onclick="closeImageModal()">✕ 閉じる</button></div>
@@ -2340,9 +2344,16 @@
             try {
                 const blob = await (await fetch(src)).blob();
                 const file = new File([blob], name, { type: 'image/png' });
-                if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }   // iPhone：共有の画面から「画像を保存」
+                if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); showSaved(); return; }   // iPhone：共有の画面から「画像を保存」
             } catch (e) { if (e && e.name === 'AbortError') return; }
-            const a = document.createElement('a'); a.href = src; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+            const a = document.createElement('a'); a.href = src; a.download = name; document.body.appendChild(a); a.click(); a.remove(); showSaved();
+        }
+        // 画像・GIFを保存できたときに、画面の下に出すお知らせ（やめたときは出さない）
+        let savedT = 0;
+        function showSaved() {
+            const m = document.getElementById('imgSavedMsg');
+            m.textContent = '✅ 保存できました'; m.classList.add('show');
+            clearTimeout(savedT); savedT = setTimeout(() => m.classList.remove('show'), 2500);
         }
         // ===== キャラクターが動く絵と、GIFの保存 =====
         // 画像を「動かない部分（base）」と「キャラクター（actors）」に分けて、キャラクターだけ動かして重ねる
@@ -2726,14 +2737,14 @@
         async function giveGif(kind) {
             const file = gifFiles[kind], btn = document.getElementById(kind ? 'imgGif4kBtn' : 'imgGifBtn');
             if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {   // スマホ：共有の画面から「画像を保存」
-                try { await navigator.share({ files: [file] }); return; }
+                try { await navigator.share({ files: [file] }); showSaved(); return; }
                 catch (e) {
                     if (e && e.name === 'AbortError') return;
                     // 作っている間に時間がたつと、もう一度押さないと共有の画面を出せない
                     if (e && e.name === 'NotAllowedError') { if (gifFiles[kind] === file) btn.textContent = '✅ GIFができました。ここを押して保存'; return; }
                 }
             }
-            const a = document.createElement('a'), url = URL.createObjectURL(file); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+            const a = document.createElement('a'), url = URL.createObjectURL(file); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); showSaved();
             setTimeout(() => URL.revokeObjectURL(url), 60000);
         }
         (function imageSwipe(){
