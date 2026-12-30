@@ -2359,31 +2359,13 @@
         // 画像を「動かない部分（base）」と「キャラクター（actors）」に分けて、キャラクターだけ動かして重ねる
         const MOTION_LOOP = 5;   // カバラのキャラクターと、まわりの飾りは5秒でひとまわり。六星と五星三心は1人ずつちがう4秒の動き（six-ugoki.js）。どちらも TEXT_LOOP（20秒）をわりきれるので、GIFは切れ目なくつながる
         const TEXT_STEP = 5, TEXT_LOOP = TEXT_STEP * 4;   // 数の下の説明は5秒ごとに4つ（いつもの説明・よい面・気をつける面・向いていること）。20秒でひとまわり
-        // 今の時間に出す説明をかく。draws＝4つの説明をかく関数。切りかわるときは、前のがすっと消えて、次のが左から1文字ずつ、打ちこむように出る
-        const TYPE_SEC = 0.13, TYPE_MAX = 2.8;   // 1文字の時間と、全部出るまでのいちばん長い時間（秒）
+        // 今の時間に出す説明をかく。draws＝4つの説明をかく関数。切りかわるときは、前の文がだんだん薄くなって消え、次の文が全部いっしょに、だんだん濃くなって出る
+        const FADE_IN = 0.9, FADE_OUT = 0.6;   // 濃くなる時間と、薄くなる時間（秒）
         function drawTurns(g, draws, sec) {
-            const n = draws.length, t = (sec || 0) % (TEXT_STEP * n), i = Math.floor(t / TEXT_STEP), k = t - i * TEXT_STEP, F = 0.35;
-            const rows = [];   // 文字をすぐにはかかず、いったん集めて、上の行から順に出す
+            const n = draws.length, t = (sec || 0) % (TEXT_STEP * n), i = Math.floor(t / TEXT_STEP), k = t - i * TEXT_STEP;
             g.save();
-            g.fillText = (text, x, y) => {
-                const w = g.measureText(text).width;
-                rows.push({ text: [...text], x: g.textAlign === 'center' ? x - w / 2 : x, y, font: g.font, col: g.fillStyle });
-            };
-            try { draws[i](g); } finally { delete g.fillText; }
-            rows.sort((a, b) => a.y - b.y || a.x - b.x);
-            const all = rows.reduce((m, r) => m + r.text.length, 0), one = Math.min(TYPE_SEC, TYPE_MAX / Math.max(1, all));
-            let left = Math.floor(k / one + 1e-6);
-            g.textAlign = 'left'; g.globalAlpha = 1 - easeIO(Math.max(0, (k - TEXT_STEP + F) / F));
-            for (const r of rows) {
-                const part = r.text.slice(0, left).join(''), typing = left < r.text.length;
-                g.font = r.font; g.fillStyle = r.col; if (part) g.fillText(part, r.x, r.y);
-                if (typing) {   // 打っている所の、たての棒
-                    const fs = parseFloat(/([\d.]+)px/.exec(r.font)[1]);
-                    g.fillStyle = '#7b2fbf'; g.fillRect(r.x + g.measureText(part).width + 2, r.y - fs * 0.82, Math.max(2, fs * 0.09), fs);
-                    break;
-                }
-                left -= r.text.length;
-            }
+            g.globalAlpha = easeIO(Math.min(1, k / FADE_IN)) * easeIO(Math.min(1, (TEXT_STEP - k) / FADE_OUT));
+            draws[i](g);
             g.restore();
         }
         let motion = null, motionRaf = 0, gifJob = null, gifFiles = {};   // gifFiles：作ってあるGIF（'' ふつう / '4k'）
