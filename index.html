@@ -12712,6 +12712,40 @@ e.style.cssText='display:block;width:100%;text-align:center;font:11px/1.4 sans-s
 var t=document.querySelector('#opgo,#op-press,#op-start,#tapHint,#opPressText,#startBtn,.op-press-text');
 if(t){t.insertAdjacentElement('afterend',e);return;}
 var o=document.querySelector('#opening,#openingScreen,#startBox');if(o)o.appendChild(e);})();</script>
+<!-- 自動で新しい版にする：iPhone のホーム画面のアプリは古いページを覚えていることがあるので、開いたときに公開ページの更新時刻とくらべる。
+     新しい版があれば、オープニングの間なら自動で読みこみ直す。もう使い始めていたら、入力中のものが消えないように、画面の下に知らせるだけにする -->
+<script>
+(function () {
+  if (!/^https?:$/.test(location.protocol) || !window.fetch) return;
+  const mine = Date.parse(document.lastModified), here = location.pathname, KEY = 'rokuseiAutoUpdate';
+  if (/[?&]u=\d+/.test(location.search)) try { history.replaceState(null, '', here + location.hash); } catch (e) {}
+  if (isNaN(mine) || Math.abs(Date.now() - mine) < 5000) return;   // 更新時刻がわからないとき
+  let used = false, busy = false, last = 0;
+  const op = document.getElementById('openingScreen'); if (op) op.addEventListener('click', () => { used = true; }, true);
+  const opening = () => !used && !!op && op.isConnected;
+  const go = () => location.replace(here + '?u=' + Date.now());
+  function tell() {
+    if (document.getElementById('newVer')) return;
+    const b = document.createElement('button'); b.id = 'newVer'; b.type = 'button'; b.textContent = '🆕 新しい版があります。ここを押すと新しくなります';
+    b.style.cssText = 'position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:99999;width:max-content;max-width:92vw;padding:12px 18px;border:0;border-radius:999px;background:#7b2fbf;color:#fff;font:bold 15px/1.4 sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer;';
+    b.onclick = go; document.body.appendChild(b);
+  }
+  async function check() {
+    if (busy || Date.now() - last < 60000) return;
+    busy = true; last = Date.now();
+    try {
+      const r = await fetch(here + '?u=' + Date.now(), { method: 'HEAD', cache: 'no-store' }), now = Date.parse(r.headers.get('Last-Modified'));
+      if (!r.ok || !(now - mine > 60000)) return;   // 数秒のちがいは、同じ版
+      await (await fetch(here, { cache: 'reload' })).text();   // 覚えている古いページを、新しいものに入れかえる
+      let tried = ''; try { tried = sessionStorage.getItem(KEY); sessionStorage.setItem(KEY, String(now)); } catch (e) { tried = String(now); }
+      if (opening() && tried !== String(now)) go();   // 同じ版への読みこみ直しは1回だけ（くり返さないように）
+      else tell();
+    } catch (e) {} finally { busy = false; }   // 電波がないときは、今の版のまま
+  }
+  check();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+})();
+</script>
 <!-- 使い方（7人が順番に声で説明する） -->
 <div id="tut" aria-live="polite">
   <div class="box">
