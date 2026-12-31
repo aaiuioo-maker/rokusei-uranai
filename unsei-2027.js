@@ -1,7 +1,7 @@
 // =============================================================
 // 2027年の運勢：六星占術・五星三心占い・カバラ数秘術（個人年数）を1つの表で出す
-//   「この人を画像で保存」とは別の項目。出る所は3つ：
-//     ・「占う」の結果の下  ・保存した人の「詳細」のボタン  ・「2027年の運勢」のボタン（保存した人や生年月日で選ぶ）
+//   「この人を画像で保存」とは別の項目で、この表だけの画像も保存できる（GIF はなし）。出る所は3つ：
+//     ・「占う」の結果の下  ・保存した人の「詳細」のボタン  ・「2027年の運勢」のボタン（横にスライドで次の人）
 //   文は、占いサイトの内容を短く言いかえたもの（本の文章はのせない）
 //   直したら index.html の unsei-2027.js?v= を1つ上げる
 // =============================================================
@@ -89,8 +89,8 @@
   const pm = k => k.replace('+', '(＋)').replace('-', '(－)');
   const yearName = n => n + (SATSU[n] ? '<small>（' + SATSU[n] + '）</small>' : '');
 
-  // 表（HTML）
-  function table(y, m, d, name) {
+  // 表と画像の両方で使う中身
+  function info(y, m, d) {
     const r = calc(y, m, d), s = SIX[r.key], f = FIVE[r.five], k = KABY[r.py];
     const ki = r.kab && typeof kabInfo === 'function' ? kabInfo(r.kab) : { name: '' };
     const rank = RANK[r.key + (r.reigou ? 'R' : '')];
@@ -98,7 +98,14 @@
     const sixG = num.filter(i => M_GOOD.includes(mo[i - 1])), sixB = num.filter(i => SATSU[mo[i - 1]]);
     // よい・注意の両方が書かれた月は、どちらにも入れない
     const fiveG = f[6].filter(i => !f[7].includes(i)), fiveB = f[7].filter(i => !f[6].includes(i));
-    const list = a => a.length ? a.map(i => i + '月').join('・') : 'なし';
+    return { r, s, f, k, ki, rank, mo, good: monthList(sixG.filter(i => fiveG.includes(i))), bad: monthList(sixB.filter(i => fiveB.includes(i))) };
+  }
+  const monthList = a => a.length ? a.map(i => i + '月').join('・') : 'なし';
+  const FOOT = '※占いサイト（六星占術の公式ランキング・ウラシル・ゲッターズ飯田の占い・数秘術の解説）の内容をもとに、短くまとめたものです。楽しみながら参考にしてください。';
+
+  // 表（HTML）
+  function table(y, m, d, name) {
+    const { r, s, f, k, ki, rank, mo, good, bad } = info(y, m, d);
     const row = (t, i) => '<tr><th>' + t + '</th><td>' + s[i] + '</td><td>' + f[i] + '</td><td>' + k[i] + '</td></tr>';
     return '<div class="u27">' +
       '<div class="u27-t">🌅 ' + YEAR + '年の運勢</div>' +
@@ -112,63 +119,188 @@
       row('全体', 1) + row('仕事', 2) + row('お金', 3) + row('恋愛<br>・縁', 4) + row('健康', 5) +
       '</tbody></table>' +
       '<div class="u27-m"><div class="u27-mt">📅 月の見方（六星と五星三心が重なる月）</div>' +
-        '<div><span class="g">よい月</span>' + list(sixG.filter(i => fiveG.includes(i))) + '</div>' +
-        '<div><span class="w">注意の月</span>' + list(sixB.filter(i => fiveB.includes(i))) + '</div>' +
+        '<div><span class="g">よい月</span>' + good + '</div>' +
+        '<div><span class="w">注意の月</span>' + bad + '</div>' +
         '<details><summary>六星占術の1〜12月の運気</summary><div class="u27-ms">' +
           mo.map((n, i) => '<span class="' + (SATSU[n] ? 'w' : M_GOOD.includes(n) ? 'g' : '') + '">' + (i + 1) + '月 ' + n + '</span>').join('') + '</div></details></div>' +
-      '<div class="u27-f">※占いサイト（六星占術の公式ランキング・ウラシル・ゲッターズ飯田の占い・数秘術の解説）の内容をもとに、短くまとめたものです。楽しみながら参考にしてください。</div></div>';
+      '<div class="u27-f">' + FOOT + '</div></div>';
   }
 
   // 'YYYY/M/D' から表を作る
   window.unsei27Html = (date, name) => { const [y, m, d] = String(date).split('/').map(Number); return y && m && d ? table(y, m, d, name) : ''; };
 
+  // ---- 画像で保存（動かない画像だけ。GIF はなし） ----
+  const COL = ['#8e6e46', '#a07d10', '#e63946', '#7c3aed', '#2ca02c', '#005bb5'];
+  function picture(date, name) {
+    const [y, m, d] = date.split('/').map(Number), { r, s, f, k, ki, rank, mo, good, bad } = info(y, m, d);
+    const W = 1080, P = 40, HW = 110, CW = (W - P * 2 - HW) / 3, cv = document.createElement('canvas'), g = cv.getContext('2d');
+    const font = (size, bold) => { g.font = (bold ? 'bold ' : '') + size + 'px "Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif'; };
+    // 文を幅に合わせて折る（、。・）などを行の頭に置かない）
+    const wrap = (t, w) => {
+      const out = []; let l = '';
+      for (const ch of t) { if (l && g.measureText(l + ch).width > w && !'、。・）」ーゃゅょっ'.includes(ch)) { out.push(l); l = ch; } else l += ch; }
+      if (l) out.push(l); return out;
+    };
+    // セル＝行の並び。行は [文, 大きさ, 太字, 色]
+    const lines = (parts, w) => parts.flatMap(([t, size, bold, color]) => { font(size, bold); return wrap(t, w - 28).map(x => [x, size, bold, color]); });
+    const height = ls => ls.reduce((a, l) => a + l[1] * 1.5, 0);
+    const yn = n => n + (SATSU[n] ? '（' + SATSU[n] + '）' : '');
+    const T = '#2d2a26', S = '#666666';
+    const rows = [
+      { h: ['星・数'], mid: true, c: [
+        [[pm(r.key), 32, true, COL[r.g]]].concat(r.reigou ? [['霊合星人', 23, true, '#8b3fc0'], ['裏 ' + pm(r.sub), 22, false, S]] : []),
+        [[r.five, 28, true, r.plus ? '#946800' : '#5b6786']],
+        [['鍵の数 ' + r.kab, 32, true, '#7b2fbf'], [ki.name, 22, false, S]]] },
+      { h: [String(YEAR), '年'], mid: true, bg: '#fff8ec', c: [
+        [[yn(s[0]), 34, true, T]].concat(r.reigou ? [['裏は ' + yn(SIX[r.sub][0]), 22, false, S]] : [], [['公式 24の星の中の' + rank + '位', 22, false, S]]),
+        [[f[0], 34, true, T]], [[k[0], 32, true, T], ['個人年数 ' + r.py, 22, false, S]]] }
+    ].concat([['全体'], ['仕事'], ['お金'], ['恋愛', '・縁'], ['健康']].map((h, i) => ({ h, c: [s, f, k].map(a => [[a[i + 1], 27, false, T]]) })));
+    rows.forEach(o => { o.ls = o.c.map(p => lines(p, CW)); o.H = Math.max(...o.ls.map(height), o.h.length * 40) + 34; });
+    font(20); const foot = wrap(FOOT, W - P * 2);
+    const top = name ? 176 : 126, tableH = 62 + rows.reduce((a, o) => a + o.H, 0), monthY = top + tableH + 28, monthH = 420, H = monthY + monthH + 24 + foot.length * 30 + 40;
+    cv.width = W; cv.height = H;
+    g.fillStyle = '#fffdf8'; g.fillRect(0, 0, W, H); g.fillStyle = '#b4531a'; g.fillRect(0, 0, W, 14);
+    g.textBaseline = 'middle'; g.textAlign = 'center';
+    const text = (t, x, yy, size, bold, color) => { font(size, bold); g.fillStyle = color; g.fillText(t, x, yy); };
+    text('🌅 ' + YEAR + '年の運勢', W / 2, 74, 50, true, '#b4531a');
+    if (name) { font(38, true); let t = name; while (g.measureText(t).width > W - P * 2 && t.length > 1) t = t.slice(0, -1); text(t === name ? t : t.slice(0, -1) + '…', W / 2, 138, 38, true, T); }
+    // 表
+    let yy = top; const X = i => P + HW + CW * i;
+    const cell = (x, y0, w, h, bg) => { g.fillStyle = bg; g.fillRect(x, y0, w, h); g.strokeStyle = '#e3d6c2'; g.lineWidth = 2; g.strokeRect(x, y0, w, h); };
+    cell(P, yy, HW, 62, '#fbf4e8');
+    [['六星占術', '#7a5f3d'], ['五星三心占い', '#4a2d7a'], ['カバラ数秘術', '#7b2fbf']].forEach(([t, c], i) => { cell(X(i), yy, CW, 62, c); text(t, X(i) + CW / 2, yy + 32, 29, true, '#ffffff'); });
+    yy += 62;
+    rows.forEach(o => {
+      cell(P, yy, HW, o.H, '#fbf4e8');
+      o.h.forEach((t, i) => text(t, P + HW / 2, yy + o.H / 2 + (i - (o.h.length - 1) / 2) * 38, 28, true, '#7a5a33'));
+      o.ls.forEach((ls, i) => {
+        cell(X(i), yy, CW, o.H, o.bg || '#ffffff'); g.textAlign = o.mid ? 'center' : 'left';
+        let ty = yy + (o.mid ? (o.H - height(ls)) / 2 : 17);
+        ls.forEach(([t, size, bold, color]) => { text(t, o.mid ? X(i) + CW / 2 : X(i) + 14, ty + size * .75, size, bold, color); ty += size * 1.5; });
+        g.textAlign = 'center';
+      });
+      yy += o.H;
+    });
+    // 月の見方
+    const chip = (x, y0, w, h, bg) => { g.fillStyle = bg; g.beginPath(); if (g.roundRect) g.roundRect(x, y0, w, h, 12); else g.rect(x, y0, w, h); g.fill(); };
+    chip(P, monthY, W - P * 2, monthH, '#f6f0e4'); g.textAlign = 'left';
+    text('📅 月の見方（六星と五星三心が重なる月）', P + 24, monthY + 40, 30, true, '#5b4a33');
+    [['よい月', good, '#dff0e7', '#1f6b4a'], ['注意の月', bad, '#fbdfdd', '#a83232']].forEach(([t, v, bg, c], i) => {
+      const y0 = monthY + 74 + i * 58; chip(P + 24, y0, 150, 46, bg); g.textAlign = 'center'; text(t, P + 99, y0 + 24, 27, true, c); g.textAlign = 'left'; text(v, P + 194, y0 + 24, 29, false, T);
+    });
+    text('六星占術の1〜12月の運気', P + 24, monthY + 218, 25, true, '#6b645c');
+    mo.forEach((n, i) => {
+      const w = (W - P * 2 - 48 - 30) / 4, x = P + 24 + (i % 4) * (w + 10), y0 = monthY + 244 + Math.floor(i / 4) * 54, b = SATSU[n], q = M_GOOD.includes(n);
+      chip(x, y0, w, 46, b ? '#fbdfdd' : q ? '#dff0e7' : '#ffffff'); g.textAlign = 'center'; text((i + 1) + '月 ' + n, x + w / 2, y0 + 24, 26, !!(b || q), b ? '#a83232' : q ? '#1f6b4a' : T);
+    });
+    g.textAlign = 'left'; foot.forEach((t, i) => text(t, P, monthY + monthH + 38 + i * 30, 20, false, '#777777'));
+    return cv;
+  }
+  window.unsei27Picture = picture;
+  let shown = null;   // 今出ている人 { date, name }
+  async function savePicture() {
+    if (!shown) return;
+    const name = ((shown.name || '占い') + '_' + YEAR + '年の運勢').replace(/[\/:*?"<>|\s]/g, '') + '.png';
+    try { await document.fonts.ready; } catch (e) {}
+    const blob = await new Promise(ok => picture(shown.date, shown.name).toBlob(ok, 'image/png'));
+    if (!blob) { alert('画像を作れませんでした。もう一度ためしてください。'); return; }
+    const file = new File([blob], name, { type: 'image/png' });
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {   // スマホ：共有の画面から「画像を保存」
+      try { await navigator.share({ files: [file] }); showSaved(); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a'), url = URL.createObjectURL(blob); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); showSaved();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+  $('u27_save').addEventListener('click', async () => { const b = $('u27_save'); if (b.disabled) return; b.disabled = true; try { await savePicture(); } finally { b.disabled = false; } });
+
   // ---- 「2027年の運勢」の画面 ----
-  const NO_GRP = '未分類';
+  //   左にスライド → 次の人、右にスライド → 前の人（‹ › のボタンと、キーボードの ← → でも同じ）
+  //   順番は、保存した履歴の一覧で今見えている順。チェックした人から開いたら、チェックした人だけで動く
   const hist = () => { try { return JSON.parse(localStorage.getItem('rokuseiHistory') || '[]'); } catch (e) { return []; } };
-  const label = p => p.name + '（' + p.date + '）';
-  let ps = [];
-  function show(date, name) { $('u27_out').innerHTML = window.unsei27Html(date, name); }
-  function fillPeople() {
-    const g = $('u27_grp').value, sel = $('u27_person');
-    const list = ps.filter(p => g === '' || (p.category || NO_GRP) === g);
-    sel.innerHTML = '';
-    sel.add(new Option(list.length ? '— 名前を選ぶ（' + list.length + '人）—' : '— 保存した人がいません —', ''));
-    list.forEach(p => sel.add(new Option(label(p), String(ps.indexOf(p)))));
+  const box = $('u27Modal').querySelector('.modal-content'), out = $('u27_out');
+  let idx = -1;      // 今見ている人（保存した履歴の番号）。-1 は、まだ保存していない人
+  let list = [];     // スライドで動く順番
+  let busy = false;
+  const key = p => p.name + '|' + p.date;
+  function order(at) {
+    const raw = hist(), all = getSortedHistory(raw).filter(p => p.date);
+    if (at >= 0 && raw[at] && imgSelect.has(key(raw[at]))) return all.filter(p => imgSelect.has(key(p))).map(p => p._origIdx);
+    const seen = all.filter(isVisibleInFilter).map(p => p._origIdx);
+    return at < 0 || seen.includes(at) ? seen : all.map(p => p._origIdx);
   }
-  function refresh() {
-    ps = hist().filter(p => p && p.date);
-    const g = $('u27_grp'), used = [...new Set(ps.map(p => p.category || NO_GRP))];
-    const base = Array.from(document.querySelectorAll('#personCategory option')).map(o => o.value || NO_GRP);
-    g.innerHTML = '';
-    g.add(new Option('すべてのグループ（' + ps.length + '人）', ''));
-    base.filter(x => used.includes(x)).concat(used.filter(x => !base.includes(x))).forEach(x => g.add(new Option(x + '（' + ps.filter(p => (p.category || NO_GRP) === x).length + '人）', x)));
-    fillPeople();
+  const near = step => { const j = list.indexOf(idx) + step; return j >= 0 && j < list.length ? list[j] : null; };   // 保存していない人の次は、いちばん上の人
+  function bar() {
+    const i = list.indexOf(idx);
+    $('u27_pos').textContent = i >= 0 ? (i + 1) + ' / ' + list.length + '人' : '';
+    $('u27_prev').disabled = near(-1) === null; $('u27_next').disabled = near(1) === null;
+    $('u27_tip').textContent = list.length > (i >= 0 ? 1 : 0) ? '横にスライドすると、' + (i >= 0 && imgSelect.has(key(hist()[idx])) ? 'チェックした人の中で、' : '') + '次の人の運勢が見られます' : '';
   }
-  // 開く。date があればその人、なければ今占っている人
-  window.openUnsei27 = function (date, name) {
-    click(); refresh();
-    $('u27_birth').value = ''; $('u27_msg').textContent = ''; $('u27_out').innerHTML = '';
-    const cur = typeof currentResultData !== 'undefined' ? currentResultData : null;
-    if (!date && cur && cur.date) { date = cur.date; name = cur.name || $('personName').value.trim(); }
-    if (date) show(date, name);
-    $('u27Modal').style.display = 'flex';
-    $('u27Modal').querySelector('.modal-content').scrollTop = 0;
+  function put(date, name) { shown = date ? { date, name } : null; if (date) out.innerHTML = window.unsei27Html(date, name); $('u27_save').style.display = date ? '' : 'none'; }
+  function showAt(i) { const p = hist()[i]; if (!p) return; idx = i; put(p.date, p.name); bar(); }
+  function open() {
+    busy = false; out.style.transition = 'none'; out.style.transform = ''; out.style.opacity = '';
+    $('u27Modal').style.display = 'flex'; box.scrollTop = 0;
+  }
+  window.openUnsei27At = i => { if (!hist()[i]) return; click(); list = order(i); showAt(i); open(); };
+  // ボタンから開く：今占っている人がいればその人、いなければ一覧のいちばん上の人から
+  window.openUnsei27 = function () {
+    const cur = currentResultData && $('result').style.display === 'block' ? currentResultData : null;
+    if (cur) {
+      const at = cur.name ? hist().findIndex(p => key(p) === key(cur)) : -1;
+      if (at >= 0) { window.openUnsei27At(at); return; }
+      click(); idx = -1; list = order(-1);
+      put(cur.date, $('personName').value.trim()); bar(); open(); return;
+    }
+    const o = order(-1);
+    if (o.length) {   // チェックした人がいれば、その中のいちばん上から
+      const h = hist(), first = o.find(i => imgSelect.has(key(h[i])));
+      window.openUnsei27At(first === undefined ? o[0] : first); return;
+    }
+    click(); idx = -1; list = []; put(null);
+    out.innerHTML = '<div class="u27-none">' + (hist().length ? '今の条件に合う人がいません。<br>一覧のしぼりこみをもどしてください。' : 'まだ保存した人がいません。<br>生年月日を入れて「占う」を押すと、2027年の運勢が出ます。') + '</div>';
+    bar(); open();
   };
-  window.openUnsei27At = i => { const p = hist()[i]; if (p) window.openUnsei27(p.date, p.name); };
   window.closeUnsei27 = () => { $('u27Modal').style.display = 'none'; };
 
-  $('u27_grp').addEventListener('change', () => { click(); fillPeople(); });
-  $('u27_person').addEventListener('change', e => {
-    const p = ps[e.target.value]; if (e.target.value === '' || !p) return;
-    click(); $('u27_birth').value = ''; $('u27_msg').textContent = ''; show(p.date, p.name);
-  });
-  function byBirth() {
-    const v = $('u27_birth').value.trim(), y = +v.slice(0, 4), m = +v.slice(4, 6), d = +v.slice(6, 8), t = new Date(Date.UTC(y, m - 1, d));
-    const ok = /^\d{8}$/.test(v) && y > 0 && t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d && t <= new Date();
-    $('u27_msg').textContent = ok ? '' : '生年月日を8桁の数字で入れてください（例：19900115）';
-    if (!ok) return;
-    click(); $('u27_person').value = ''; $('u27_birth').blur(); show(y + '/' + m + '/' + d, '');
+  // となりの人へ。今の表が横へ出て、次の表が反対から入る
+  const back = () => { out.style.transition = 'transform .18s ease, opacity .18s ease'; out.style.transform = ''; out.style.opacity = ''; };
+  function go(step) {
+    if (busy) return;
+    const to = near(step); if (to === null) { back(); return; }
+    busy = true; click();
+    out.style.transition = 'transform .13s ease-in, opacity .13s ease-in';
+    out.style.transform = 'translateX(' + (-step * 60) + '%)'; out.style.opacity = '0';
+    setTimeout(() => {
+      showAt(to); box.scrollTop = 0;
+      out.style.transition = 'none'; out.style.transform = 'translateX(' + step * 40 + '%)'; void out.offsetWidth;
+      back(); busy = false;
+    }, 135);
   }
-  $('u27_go').addEventListener('click', byBirth);
-  $('u27_birth').addEventListener('keydown', e => { if (e.key === 'Enter') byBirth(); });
+  $('u27_prev').addEventListener('click', () => go(-1));
+  $('u27_next').addEventListener('click', () => go(1));
+  addEventListener('keydown', e => {
+    if ($('u27Modal').style.display !== 'flex') return;
+    if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'ArrowRight') go(1); else if (e.key === 'Escape') window.closeUnsei27();
+  });
+  let x0 = null, y0 = 0, t0 = 0, dir = '';
+  box.addEventListener('touchstart', e => {
+    if (busy || e.touches.length !== 1) { if (x0 !== null) back(); x0 = null; return; }
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); dir = '';
+  }, { passive: true });
+  box.addEventListener('touchmove', e => {
+    if (x0 === null) return;
+    const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+    if (!dir) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; dir = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y'; }   // 最初に動いた向きで決める
+    if (dir !== 'x') return;
+    if (e.cancelable) e.preventDefault();
+    out.style.transition = 'none';
+    out.style.transform = 'translateX(' + (near(dx < 0 ? 1 : -1) === null ? dx * .2 : dx) + 'px)';   // 端の人は、少しだけ動く
+  }, { passive: false });
+  const end = e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (dir !== 'x') return;
+    if (e.type === 'touchend' && (Math.abs(dx) > 50 || (Math.abs(dx) > 20 && Date.now() - t0 < 300))) go(dx < 0 ? 1 : -1); else back();
+  };
+  box.addEventListener('touchend', end); box.addEventListener('touchcancel', end);
 })();

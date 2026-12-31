@@ -503,10 +503,14 @@
         .u27-ms{ display:grid; grid-template-columns:repeat(3,1fr); gap:4px; }
         .u27-ms span{ margin:0 !important; text-align:center; border-radius:6px; font-size:12px; background:#fff; }
         .u27-f{ margin-top:8px; font-size:10.5px; line-height:1.6; color:#777; }
-        .u27-pick{ display:grid; gap:7px; padding:10px; border:1px solid #eadfce; border-radius:10px; background:#faf8f4; }
-        .u27-pick select, .u27-pick input{ width:100%; min-width:0; font-family:inherit; font-size:16px; padding:8px; border:1px solid #d1cabb; border-radius:8px; background:#fff; }
-        .u27-b{ display:flex; gap:7px; } .u27-b button{ flex:none; padding:8px 16px; border:none; border-radius:8px; background:#b4531a; color:#fff; font-family:inherit; font-weight:bold; font-size:14px; cursor:pointer; }
-        #u27_msg:empty{ display:none; } #u27_msg{ font-size:12px; color:#a83232; }
+        #u27_out .u27{ margin-top:6px; }
+        .u27-bar{ display:flex; align-items:center; gap:8px; }
+        .u27-bar button{ border:none; border-radius:10px; background:#f2f2f7; color:#000; font-family:inherit; font-weight:bold; cursor:pointer; min-height:40px; }
+        #u27_prev, #u27_next{ width:52px; font-size:24px; line-height:1; background:#fbe9dc; color:#b4531a; } #u27_prev:disabled, #u27_next:disabled{ opacity:.3; cursor:default; }
+        #u27_pos{ min-width:70px; text-align:center; font-size:14px; font-weight:bold; color:#5b4a33; }
+        .u27-bar .u27-x{ margin-left:auto; padding:6px 14px; font-size:13px; }
+        #u27_tip{ margin-top:6px; font-size:11.5px; color:#777; text-align:center; } #u27_tip:empty{ display:none; }
+        .u27-none{ padding:40px 10px; text-align:center; font-size:14px; line-height:1.9; color:#666; }
         /* --- 解説セクション --- */
         .ref-section { border-bottom: 1px solid #f2f2f7; }
         .ref-section summary { font-weight: bold; font-size: 14px; padding: 13px 4px; cursor: pointer; color: #333; list-style: none; display: flex; justify-content: space-between; align-items: center; }
@@ -1451,14 +1455,15 @@
     <!-- ===== 2027年の運勢（中身は unsei-2027.js） ===== -->
     <div id="u27Modal" class="modal-overlay">
         <div class="modal-content">
-            <div style="text-align:right; margin-bottom:8px;"><button style="padding:6px 14px; border:none; border-radius:8px; background:#f2f2f7; font-weight:bold; cursor:pointer; font-size:13px;" onclick="closeUnsei27()">✕ 閉じる</button></div>
-            <div class="u27-pick">
-                <select id="u27_grp" aria-label="グループ"></select>
-                <select id="u27_person" aria-label="保存した人の名前"></select>
-                <div class="u27-b"><input id="u27_birth" type="text" inputmode="numeric" maxlength="8" placeholder="または生年月日 8桁" aria-label="生年月日（8桁の数字）"><button id="u27_go" type="button">見る</button></div>
-                <div id="u27_msg" role="alert"></div>
+            <div class="u27-bar">
+                <button id="u27_prev" type="button" aria-label="前の人">‹</button>
+                <span id="u27_pos" aria-live="polite"></span>
+                <button id="u27_next" type="button" aria-label="次の人">›</button>
+                <button class="u27-x" type="button" onclick="closeUnsei27()">✕ 閉じる</button>
             </div>
+            <div id="u27_tip"></div>
             <div id="u27_out"></div>
+            <button id="u27_save" type="button" style="width:100%; padding:12px; margin-top:12px; border:none; border-radius:10px; background:linear-gradient(135deg,#a855f7,#7b2fbf); color:#fff; font-weight:bold; font-size:15px; font-family:inherit; cursor:pointer;">📥 この運勢を画像で保存</button>
             <button style="width:100%; padding:11px; border:none; border-radius:10px; background:#f2f2f7; font-weight:bold; margin-top:10px; cursor:pointer;" onclick="closeUnsei27()">閉じる</button>
         </div>
     </div>
@@ -1482,7 +1487,7 @@
             <button style="width:100%; padding:10px; border:none; border-radius:10px; background:#f2f2f7;" onclick="closeImageModal()">閉じる</button>
         </div>
     </div>
-    <script src="unsei-2027.js?v=1"></script>   <!-- 2027年の運勢。直したら v を1つ上げる -->
+    <script src="unsei-2027.js?v=2"></script>   <!-- 2027年の運勢。直したら v を1つ上げる -->
     <script src="six-ugoki.js?v=4"></script>   <!-- 六星の人の動き。直したら v を1つ上げる -->
     <script>
         /* ===== カバラ数秘術データ ===== */
