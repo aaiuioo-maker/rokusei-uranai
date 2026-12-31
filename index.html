@@ -482,6 +482,31 @@
             #kcBody .card{ padding:10px 8px; }
             #kcBody table.kc-mx td{ font-size:12px; }
         }
+        /* --- 2027年の運勢（unsei-2027.js） --- */
+        #u27Modal .modal-content{ max-width:640px; width:94%; max-height:90vh; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; touch-action:pan-y; text-align:left; padding:14px 10px; }
+        .u27{ text-align:left; color:#2d2a26; margin-top:14px; }
+        .u27-t{ text-align:center; font-weight:bold; font-size:17px; color:#b4531a; }
+        .u27-n{ text-align:center; font-weight:bold; font-size:14px; margin-top:2px; overflow-wrap:anywhere; }
+        .u27 table{ width:100%; table-layout:fixed; border-collapse:collapse; margin-top:8px; background:#fff; }
+        .u27 th, .u27 td{ border:1px solid #eadfce; padding:6px 5px; font-size:12px; line-height:1.55; vertical-align:top; overflow-wrap:anywhere; }
+        .u27 tr > :first-child{ width:42px; padding:6px 2px; text-align:center; background:#fbf4e8; color:#7a5a33; font-size:11.5px; vertical-align:middle; }
+        .u27 thead th{ text-align:center; color:#fff; font-size:12.5px; }
+        .u27 thead .a{ background:#7a5f3d; } .u27 thead .b{ background:#4a2d7a; } .u27 thead .c{ background:#7b2fbf; }
+        .u27 .u27-s td, .u27 .u27-y td{ text-align:center; } .u27 .u27-y td{ background:#fff8ec; } .u27 .u27-y td > b{ font-size:14px; }
+        .u27 small{ font-size:10.5px; color:#666; font-weight:normal; }
+        .u27-gold{ color:#946800; } .u27-silver{ color:#5b6786; } .u27-kab{ color:#7b2fbf; }
+        .u27-m{ margin-top:10px; padding:10px; border-radius:10px; background:#faf8f4; border:1px solid #eadfce; font-size:13px; line-height:1.9; }
+        .u27-mt{ font-weight:bold; color:#5b4a33; }
+        .u27-m .g, .u27-m .w{ display:inline-block; border-radius:6px; padding:0 8px; margin-right:6px; font-size:12px; font-weight:bold; }
+        .u27-m .g{ background:#e7f3ed; color:#1f6b4a; } .u27-m .w{ background:#fdeceb; color:#a83232; }
+        .u27-m summary{ cursor:pointer; font-size:12.5px; color:#6b645c; }
+        .u27-ms{ display:grid; grid-template-columns:repeat(3,1fr); gap:4px; }
+        .u27-ms span{ margin:0 !important; text-align:center; border-radius:6px; font-size:12px; background:#fff; }
+        .u27-f{ margin-top:8px; font-size:10.5px; line-height:1.6; color:#777; }
+        .u27-pick{ display:grid; gap:7px; padding:10px; border:1px solid #eadfce; border-radius:10px; background:#faf8f4; }
+        .u27-pick select, .u27-pick input{ width:100%; min-width:0; font-family:inherit; font-size:16px; padding:8px; border:1px solid #d1cabb; border-radius:8px; background:#fff; }
+        .u27-b{ display:flex; gap:7px; } .u27-b button{ flex:none; padding:8px 16px; border:none; border-radius:8px; background:#b4531a; color:#fff; font-family:inherit; font-weight:bold; font-size:14px; cursor:pointer; }
+        #u27_msg:empty{ display:none; } #u27_msg{ font-size:12px; color:#a83232; }
         /* --- 解説セクション --- */
         .ref-section { border-bottom: 1px solid #f2f2f7; }
         .ref-section summary { font-weight: bold; font-size: 14px; padding: 13px 4px; cursor: pointer; color: #333; list-style: none; display: flex; justify-content: space-between; align-items: center; }
@@ -696,6 +721,7 @@
             <div id="reigouDisplay" style="font-size:18px; font-weight:bold; margin-top:5px; line-height:1.4;"></div>
             <div id="kabbalaDisplay" class="kab-block"></div>
             <div id="soulMissionDisplay"></div>
+            <div id="unsei27Display"></div>   <!-- 2027年の運勢の表 -->
             <button class="primary-btn" style="background-color: var(--accent-green); margin-top: 15px; width: 100%;" onclick="saveRecord()">保存する</button>
             <div id="successMsg" style="color: var(--accent-green); font-weight: bold; display: none; margin-top:10px;">保存しました！</div>
         </div>
@@ -914,8 +940,10 @@
             <button class="sort-btn" id="gs_age"              onclick="makeGroupSorted('age')">🎂年齢</button>
         </div>
         <button class="image-btn" id="groupImgBtn" style="background:linear-gradient(135deg,#7dc0ff,#c77dff); margin-top:8px;" onclick="createGroupImage(false)">🎴 選んだ人をまとめて画像化（0）</button>
+        <!-- 2027年の運勢（画像の保存とは別の項目） -->
+        <button class="compat-open-btn" id="u27OpenBtn" style="margin-top:12px; background:linear-gradient(135deg,#b4531a,#8f2f4f); color:#fff;" onclick="openUnsei27()">🌅 2027年の運勢</button>
         <!-- 相性早見表（六星占術・五星三心占い） -->
-        <button class="compat-open-btn" style="margin-top:12px;" onclick="openCompat()"><span class="mk btn-ic mk-six"></span>六星占術 相性早見表</button>
+        <button class="compat-open-btn" onclick="openCompat()"><span class="mk btn-ic mk-six"></span>六星占術 相性早見表</button>
         <button class="compat-open-btn" style="background:linear-gradient(135deg,#4a2d7a,#b8860b);" onclick="openGogyo()"><span class="mk btn-ic mk-gogyo"></span>五星三心占い相性早見表</button>
         <button class="compat-open-btn" style="background:linear-gradient(135deg,#7b2fbf,#c77dff);" onclick="openKc()"><span class="mk btn-ic mk-kc"></span>橙花式カバラ数秘術 相性早見表</button>
         <div class="backup-area">
@@ -1420,6 +1448,20 @@
             <button style="width:100%; padding:11px; border:none; border-radius:10px; background:#f2f2f7; font-weight:bold; margin-top:10px; cursor:pointer;" onclick="closeKc()">閉じる</button>
         </div>
     </div>
+    <!-- ===== 2027年の運勢（中身は unsei-2027.js） ===== -->
+    <div id="u27Modal" class="modal-overlay">
+        <div class="modal-content">
+            <div style="text-align:right; margin-bottom:8px;"><button style="padding:6px 14px; border:none; border-radius:8px; background:#f2f2f7; font-weight:bold; cursor:pointer; font-size:13px;" onclick="closeUnsei27()">✕ 閉じる</button></div>
+            <div class="u27-pick">
+                <select id="u27_grp" aria-label="グループ"></select>
+                <select id="u27_person" aria-label="保存した人の名前"></select>
+                <div class="u27-b"><input id="u27_birth" type="text" inputmode="numeric" maxlength="8" placeholder="または生年月日 8桁" aria-label="生年月日（8桁の数字）"><button id="u27_go" type="button">見る</button></div>
+                <div id="u27_msg" role="alert"></div>
+            </div>
+            <div id="u27_out"></div>
+            <button style="width:100%; padding:11px; border:none; border-radius:10px; background:#f2f2f7; font-weight:bold; margin-top:10px; cursor:pointer;" onclick="closeUnsei27()">閉じる</button>
+        </div>
+    </div>
     <div id="imgSavedMsg" role="status" aria-live="polite"></div>
     <div id="imageModal" class="modal-overlay">
         <div class="modal-content">
@@ -1440,6 +1482,7 @@
             <button style="width:100%; padding:10px; border:none; border-radius:10px; background:#f2f2f7;" onclick="closeImageModal()">閉じる</button>
         </div>
     </div>
+    <script src="unsei-2027.js?v=1"></script>   <!-- 2027年の運勢。直したら v を1つ上げる -->
     <script src="six-ugoki.js?v=4"></script>   <!-- 六星の人の動き。直したら v を1つ上げる -->
     <script>
         /* ===== カバラ数秘術データ ===== */
@@ -3022,6 +3065,7 @@
                     <div class="kab-main ${mCls}">${missionNum} <small>${missKi.name}</small>${isMaster(missionNum)?'<span class="kab-badge">マスター</span>':''}</div>
                     <div class="kab-catch">${MISSION[missionNum]||''}</div>
                  </div>`;
+            document.getElementById('unsei27Display').innerHTML = window.unsei27Html ? window.unsei27Html(`${year}/${month}/${day}`) : '';
             document.getElementById('result').style.display = 'block';
             document.getElementById('successMsg').style.display = 'none';
             currentResultData = { date:`${year}/${month}/${day}`, star:finalStarName, isReigou, subStar:subStarName, zodiac:zodiacList[zIdx], starClass, kabbalaNum:kabNum, kabbalaName:ki.name, soulNum, missionNum };
@@ -3222,7 +3266,8 @@
                     <div class="kab-desc">「使命数」は、この人生のテーマ。乗り越えることで成長できる&ldquo;宿題&rdquo;のような課題を表します。</div>
                     <div class="kab-main ${cls(mNum)}">${mNum} <small>${mInf.name}</small>${mb(mNum)}</div>
                     <div class="kab-catch">${MISSION[mNum] || ''}</div>
-                </div>`;
+                </div>
+                <button class="compat-open-btn" style="margin-top:14px; background:linear-gradient(135deg,#b4531a,#8f2f4f); color:#fff;" onclick="document.getElementById('detailModal').style.display='none'; openUnsei27At(${index})">🌅 2027年の運勢を見る</button>`;
             document.getElementById('detailModal').style.display = 'flex';
         }
         function updateBlood(index, val) {
@@ -12383,6 +12428,7 @@ window.CC_EXTRA = window.CC_EXTRA_ALL.filter((_, i) => !HIDE.length || i + 1 < H
     ['compatModal', call('closeCompat', 'compatModal')],
     ['gogyoModal',  call('closeGogyo',  'gogyoModal')],
     ['kcModal',     call('closeKc',     'kcModal')],
+    ['u27Modal',    call('closeUnsei27', 'u27Modal')],
     ['imageModal',  call('closeImageModal', 'imageModal')],
     ['deleteModal', call('closeModal',  'deleteModal')],
     ['rankModal',   call('closeRank',   'rankModal')],
