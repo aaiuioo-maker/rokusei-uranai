@@ -1505,7 +1505,7 @@
         </div>
     </div>
     <script src="unsei-2027.js?v=2"></script>   <!-- 2027年の運勢。直したら v を1つ上げる -->
-    <script src="mittsu-awase.js?v=6"></script>   <!-- 3つ合わせる。直したら v を1つ上げる -->
+    <script src="mittsu-awase.js?v=7"></script>   <!-- 3つ合わせる。直したら v を1つ上げる -->
     <script src="six-ugoki.js?v=4"></script>   <!-- 六星の人の動き。直したら v を1つ上げる -->
     <script>
         /* ===== カバラ数秘術データ ===== */
@@ -2594,7 +2594,7 @@
             return all[z] = { c, up, w, h };
         }
         function drawMotion(g, m, sec, z = 1, big = m.base) {   // 4Kのときは、z 倍に描いた big（キャラクターのいない絵）の上に、z 倍で重ねる
-            const t = sec % MOTION_LOOP, W = m.base.width, H = m.base.height, T = Math.PI * 2, place = tf => { g.setTransform(z,0,0,z,0,0); g.transform(tf.a, tf.b, tf.c, tf.d, tf.e, tf.f); };
+            const t = sec % MOTION_LOOP, W = m.base.width, H = m.base.height, T = Math.PI * 2;
             g.setTransform(1,0,0,1,0,0); g.globalAlpha = 1; g.drawImage(big, 0, 0); g.setTransform(z,0,0,z,0,0);
             // ふちを回る流れ星と、題名のまわりのきらめき
             const w = W - 44, h = H - 44, per = 2 * (w + h);
@@ -2608,13 +2608,21 @@
                 g.globalAlpha = v; drawStar(g, W / 2 + x, y, 4, 5 + 8 * v, 2 + v, k % 2 ? '#c77dff' : '#ffcf3f');
             });
             g.globalAlpha = 1;
+            drawActors(g, m, sec, z);
+            g.setTransform(1,0,0,1,0,0);
+        }
+        // キャラクターだけを動かして描く。「3つ合わせる」（mittsu-awase.js）でも使う
+        // at＝描く場所のずらし、m.loop＝その秒数でぴったりひとまわりさせるとき（「3つ合わせる」のGIF）
+        function drawActors(g, m, sec, z = 1, at = [0, 0]) {
+            const t = (m.loop ? sec * MOTION_LOOP / m.loop : sec) % MOTION_LOOP, six = m.loop && window.SixUgoki ? sec * SixUgoki.LOOP / m.loop : sec;
+            const place = tf => { g.setTransform(z,0,0,z,at[0],at[1]); g.transform(tf.a, tf.b, tf.c, tf.d, tf.e, tf.f); };
             const stars = m.actors.filter(a => a.move !== 'still');
             m.actors.forEach(a => {
                 if (a.move === 'still') { place(a.tf); a.draw(g, sec); return; }
                 if (a.pic && a.pic.key && a.six !== 'no') {   // 六星の人
                     const p = a.pic, ring = MOTION_ACT[a.move], fire = p.rim && ring && ring.fx === 'ring'; place(a.tf);   // 鳳凰座は、丸い絵のうしろに炎の輪
                     if (fire) drawRingFire(g, a, t / MOTION_LOOP, ring);
-                    if (window.SixUgoki && SixUgoki.ready(a.six)) SixUgoki.draw(g, a.six, sec + stars.indexOf(a) * 1.36, p.x, p.y, p.w);
+                    if (window.SixUgoki && SixUgoki.ready(a.six)) SixUgoki.draw(g, a.six, six + stars.indexOf(a) * 1.36, p.x, p.y, p.w);
                     else { loadSix(a); a.draw(g); }
                     if (p.rim) p.rim(g);
                     if (fire) drawRingGlint(g, a, t / MOTION_LOOP, ring);
@@ -2643,7 +2651,6 @@
                 else if (act.fx === 'ring') drawRingGlint(g, a, v, act);
                 else if (on && !act.back) drawFx(g, act, cx, cy, R, u);
             });
-            g.setTransform(1,0,0,1,0,0);
         }
         // ----- GIFを作る（ほかの部品は使わない） -----
         const GIF_DELAY = 4, GIF_FRAMES = TEXT_LOOP * 100 / GIF_DELAY;   // 0.04秒ごと（1秒に25コマ）× 500コマ ＝ 20秒（TEXT_LOOP と同じ長さ）

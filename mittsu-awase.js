@@ -61,7 +61,7 @@
     const sm = STAR_MEN[r.s], gm = GOGYO_MEN[r.gg.id], km = KAB_MEN[r.key], one = t => t.split('、')[0], flat = t => t.replace(/、／|／/g, m => m === '／' ? '' : '、');
     const bm = r.sub && STAR_MEN[r.sub];
     return { head: [SUB[r.rank[1]], TOP[r.rank[0]]], text: out.join(''),
-      rows: [...(bm ? [['裏の顔', '#8a4fc0', [starName(r.item.subStar) + '：' + bm[0][1], one(bm[1][1]), one(bm[1][3])]]] : []), ['よいところ', '#1f8a4c', [one(sm[1][1]), flat(gm[0]), one(km[0])]], ['気をつける', '#c0562b', [one(sm[1][3]), flat(gm[2]), one(km[1])]],
+      rows: [...(bm ? [['表の顔', '#5b4a8f', [starName(r.item.star) + '：' + sm[0][1], sm[0][3]]], ['裏の顔', '#8a4fc0', [starName(r.item.subStar) + '：' + bm[0][1], one(bm[1][1]), one(bm[1][3])]]] : []), ['よいところ', '#1f8a4c', [one(sm[1][1]), flat(gm[0]), one(km[0])]], ['気をつける', '#c0562b', [one(sm[1][3]), flat(gm[2]), one(km[1])]],
         ['向いている', '#2b6cb8', [km[2]]], ['恋愛・お金', '#d6336c', [sm[2][1], sm[2][3]]]] };
   }
 
@@ -237,6 +237,20 @@
   const W = 1080, CARD = { x: 50, y: 470, w: 980, h: 800 }, FOOT = '※六星占術・五星三心占い・カバラ数秘術の特徴を、このアプリで合わせてまとめたものです。楽しみながら参考にしてください。';
   const FONT = '"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif', NG = '、。・）」ーゃゅょっ';
   const num = n => n + '番（' + kabInfo(n).name + '）';   // 呼び名は、アプリにもとからあるもの
+  // 上にならぶ、もとの3つの絵。「この人を画像で表示」と同じ動きをする（動かすのは index.html の drawActors と six-ugoki.js）
+  function topActors(r) {
+    const tf = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }, out = [], keys = _chibiKeys(r.item), two = r.sub && keys.length > 1, gid = r.gg.id, rimC = r.plus ? '#d4af37' : '#aab4c8';
+    keys.slice(0, two ? 2 : 1).forEach((key, i) => {
+      const im = _chibiCache[key]; if (!im) return; const w = two ? 124 : 156, h = w * 138 / 120, cx = 210 + (two ? (i ? 66 : -66) : 0), y = two ? 252 : 222;
+      out.push({ move: 'six:' + (key.startsWith('mars-') ? 'mars-' : key.split(':')[0].slice(0, -1)), x: cx, y: y + h, size: h, tf, draw: c => c.drawImage(im, cx - w / 2, y, w, h), pic: { im, x: cx - w / 2, y, w, h, key } });
+    });
+    const move = 'gg:' + (gid === 'silver_phoenix' ? gid : r.gg.base), R = (MOTION_ACT[move] || {}).fx === 'ring' ? 62 : 80;   // 炎の輪が出る鳳凰座は、上下の文字にかからないように小さくする
+    const rim = c => pen(c).oval(540, 314, R, R, null, 5, rimC);
+    out.push({ move, x: 540, y: 314, size: R * 2, tf, pic: { key: 'gg:' + gid, x: 541 - R, y: 315 - R, w: R * 2 - 2, rim },
+      draw: c => { if (!drawGogyoArt(c, gid, 540, 314, R)) { pen(c).oval(540, 314, R, R, '#2a1845', 0); drawGogyoEmblem(c, r.gg.base, 540, 314, R * .65, r.plus ? '#f5d76e' : '#d7deeb'); } rim(c); } });
+    out.push({ move: 'kab:' + r.key, x: 870, y: 392, size: 165, tf, draw: c => { c.save(); drawMascot(c, 870, 320, 66, r.key, KAB_C[r.key][1]); c.restore(); } });
+    return out;
+  }
   function picture(r) {
     const w = words(r), cv = document.createElement('canvas'), g = cv.getContext('2d'), p = pen(g), C = SIX[r.s], item = r.item;
     const font = (s, b = true) => { g.font = (b ? 'bold ' : '') + s + 'px ' + FONT; };
@@ -254,15 +268,9 @@
     fit('🧩 3つ合わせたキャラクター', W / 2, 92, 42, 900, '#7b2fbf');
     fit(item.name || '占い', W / 2, 156, 48, 900, '#111');
     fit(`${item.date}${item.zodiac ? ' (' + item.zodiac + ')' : ''}${item.bloodType ? ' ・ ' + item.bloodType : ''}`, W / 2, 202, 29, 900, '#555');
-    // もとの3つ
+    // もとの3つ（ここは名前だけ。絵は動くので、topActors で、あとから重ねる）
     [[210, starName(item.star) + (r.sub ? '／' + starName(item.subStar) : '') + (r.plus ? '（＋）' : '（－）'), '#8b6f47'], [540, r.gg.name, '#a07d10'], [870, '鍵の数 ' + num(r.key), '#7b2fbf']].forEach(([x, t, c], i) => {
-      if (i === 0) {
-        const ims = _chibiKeys(item).map(q => _chibiCache[q]), two = r.sub && ims[1];
-        if (!two) { if (ims[0]) g.drawImage(ims[0], x - 78, 222, 156, 156 * 138 / 120); }
-        else [['表', -66, C.hair], ['裏', 66, SIX[r.sub].hair]].forEach(([h, d, c2], j) => { if (ims[j]) g.drawImage(ims[j], x + d - 62, 252, 124, 124 * 138 / 120); g.textAlign = 'center'; p.box(x + d - 24, 220, 48, 32, 12, c2, 0); fit(h, x + d, 245, 23, 44, '#fff'); });
-      }
-      else if (i === 1) { if (!drawGogyoArt(g, r.gg.id, x, 314, 80)) { p.oval(x, 314, 80, 80, '#2a1845', 0); drawGogyoEmblem(g, r.gg.base, x, 314, 52, r.plus ? '#f5d76e' : '#d7deeb'); } p.oval(x, 314, 80, 80, null, 5, r.plus ? '#d4af37' : '#aab4c8'); }
-      else { g.save(); drawMascot(g, x, 320, 66, r.key, KAB_C[r.key][1]); g.restore(); }
+      if (i === 0 && r.sub && _chibiKeys(item).length > 1) [['表', -66, C.hair], ['裏', 66, SIX[r.sub].hair]].forEach(([h, d, c2]) => { g.textAlign = 'center'; p.box(x + d - 24, 220, 48, 32, 12, c2, 0); fit(h, x + d, 245, 23, 44, '#fff'); });
       g.textAlign = 'center'; fit(t, x, 438, 31, 300, c);
     });
     g.textAlign = 'center'; [375, 705].forEach(x => fit('＋', x, 332, 54, 80, '#b9a6d8'));
@@ -283,12 +291,13 @@
     plate(LX, CARD.y + 24, r.sub ? '六星占術・表の顔' : '六星占術', shade(C.hair, -.3), [['', starName(item.star) + pm]]);
     plate(LX, CARD.y + 590, '五星三心占い', r.plus ? '#a07d10' : '#6f7d95', [['', r.gg.name]]);
     plate(RX, CARD.y + 476, 'カバラ数秘術', '#7b2fbf', [['鍵の数 ' + r.key + '番', kabInfo(r.key).name], ['魂の数 ' + r.soul + '番', kabInfo(r.soul).name], ['使命数 ' + r.mis + '番', kabInfo(r.mis).name]]);
-    if (r.sub) {
-      // 裏の顔：裏の星だけになった姿を、丸の中に
-      const S = SIX[r.sub], ux = RX + PW / 2, uy = CARD.y + 218; plate(RX, CARD.y + 24, '霊合星人・裏の顔', shade(S.hair, -.3), [['', starName(item.subStar) + pm]]);
-      g.save(); g.beginPath(); g.arc(ux, uy, 84, 0, T); g.clip(); g.fillStyle = S.bg[1]; g.fillRect(ux - 90, uy - 90, 180, 180); g.translate(ux, uy + 168); g.scale(.46, .46); chara(g, { ...r, s: r.sub, sub: '', bust: true }, 0); g.restore();
+    if (r.sub) plate(RX, CARD.y + 24, '霊合星人・裏の顔', shade(SIX[r.sub].hair, -.3), [['', starName(item.subStar) + pm]]);
+    // 丸い顔：その星だけの姿。左は全員、右の裏の顔は霊合星人だけ
+    [[r.s, LX], [r.sub, RX]].forEach(([k, x]) => {
+      const S = SIX[k], ux = x + PW / 2, uy = CARD.y + 218; if (!S) return;
+      g.save(); g.beginPath(); g.arc(ux, uy, 84, 0, T); g.clip(); g.fillStyle = S.bg[1]; g.fillRect(ux - 90, uy - 90, 180, 180); g.translate(ux, uy + 168); g.scale(.46, .46); chara(g, { ...r, s: k, sub: '', bust: true }, 0); g.restore();
       p.oval(ux, uy, 84, 84, null, 7, S.hair);
-    }
+    });
     // ひとこと
     const hy = CARD.y + CARD.h + 78; g.textAlign = 'center'; fit(w.head[0], W / 2, hy, 38, 940, '#7b2fbf'); fit(w.head[1], W / 2, hy + 62, 54, 940, '#222');
     // 6つの力のグラフ
@@ -304,19 +313,28 @@
     return cv;
   }
   const put = (g, r, t) => { g.save(); g.translate(W / 2, CARD.y + 690); g.scale(1.14, 1.14); chara(g, r, t); g.restore(); };
-  window.mittsuPicture = r => { const cv = picture(r); put(cv.getContext('2d'), r, 0); return cv; };
+  // 動く場所：上の3つの絵から、キャラクターの四角の中まで
+  const MOVE = { x: 28, y: 166, w: 1024, h: CARD.y + CARD.h - 8 - 166 };
+  // 動く絵を1コマ重ねる。k＝大きさ、at＝ずらし（GIF のとき）
+  function live(g, r, t, k = 1, at = [0, 0]) {
+    g.save(); g.setTransform(k, 0, 0, k, at[0], at[1]); g.beginPath(); g.rect(MOVE.x, MOVE.y, MOVE.w, MOVE.h); g.clip();
+    g.save(); drawActors(g, { actors: r.actors, loop: r.loop }, t, k, at); g.restore();
+    g.beginPath(); g.rect(CARD.x + 8, CARD.y + 8, CARD.w - 16, CARD.h - 16); g.clip(); put(g, r, t); g.restore();
+  }
+  window.mittsuLive = live;
+  window.mittsuPicture = r => { const cv = picture(r), g = cv.getContext('2d'); topActors(r).forEach(a => a.draw(g)); put(g, r, 0); return cv; };
 
   // ---- 動く絵（GIF） ----
   //   色えらびと、1コマを作る部品は、index.html の gifPalette・gifWorker を使う（あちらの GIF は変えない）
-  //   1コマ目だけ全体を書き、2コマ目からはキャラクターの場所だけを書く（長い画像でも早くて軽い）
+  //   1コマ目だけ全体を書き、2コマ目からは動く場所（MOVE）だけを書く（長い画像でも早くて軽い）
   const GIF_SEC = 6, GIF_STEP = 5, GIF_N = GIF_SEC * 100 / GIF_STEP;   // 0.05秒ごと × 120コマ ＝ 6秒
   async function gif(r, stop, prog) {
+    r.actors = r.actors || topActors(r); r.actors.forEach(a => { if (!a.six) loadSix(a); }); await Promise.all(r.actors.map(a => a.sixWait)); if (stop()) return null;
     const base = picture(r), GIF_W = 720, k = GIF_W / base.width, H = Math.round(base.height * k), q = { ...r, loop: GIF_SEC }, mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; return [c, g]; };
-    const B = { x: Math.floor(CARD.x * k), y: Math.floor(CARD.y * k) }; B.w = Math.ceil((CARD.x + CARD.w) * k) - B.x; B.h = Math.ceil((CARD.y + CARD.h) * k) - B.y;
+    const B = { x: Math.floor(MOVE.x * k), y: Math.floor(MOVE.y * k) }; B.w = Math.ceil((MOVE.x + MOVE.w) * k) - B.x; B.h = Math.ceil((MOVE.y + MOVE.h) * k) - B.y;
     const [all, ag] = mk(GIF_W, H), [, g] = mk(B.w, B.h), rest = () => new Promise(ok => setTimeout(ok, 0)); ag.drawImage(base, 0, 0, GIF_W, H);
     const shot = f => {
-      g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(all, -B.x, -B.y); g.save(); g.setTransform(k, 0, 0, k, -B.x, -B.y);
-      g.beginPath(); g.rect(CARD.x + 8, CARD.y + 8, CARD.w - 16, CARD.h - 16); g.clip(); put(g, q, f * GIF_STEP / 100 + .0001); g.restore(); return g.getImageData(0, 0, B.w, B.h);
+      g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(all, -B.x, -B.y); live(g, q, f * GIF_STEP / 100 + .0001, k, [-B.x, -B.y]); return g.getImageData(0, 0, B.w, B.h);
     };
     const count = new Float64Array(32768), sum = new Float64Array(32768 * 3);
     const see = d => { for (let i = 0; i < d.length; i += 4) { const c = d[i] >> 3 << 10 | d[i + 1] >> 3 << 5 | d[i + 2] >> 3; count[c]++; sum[c * 3] += d[i]; sum[c * 3 + 1] += d[i + 1]; sum[c * 3 + 2] += d[i + 2]; } };
@@ -356,12 +374,12 @@
     preloadChibis(_chibiKeys(item), () => {
       if (my !== ticket) return;
       const r = read(item); view.style.display = r ? 'block' : 'none'; $('m3_none').style.display = r ? 'none' : 'block'; if (!r) return;
-      const base = picture(r), g = view.getContext('2d'), t0 = performance.now(), c = CARD; view.width = base.width; view.height = base.height; g.drawImage(base, 0, 0);
+      r.actors = topActors(r); const base = picture(r), g = view.getContext('2d'), t0 = performance.now(), c = MOVE; view.width = base.width; view.height = base.height; g.drawImage(base, 0, 0);
       view.setAttribute('aria-label', r.name + '。' + words(r).head.join('') + '。' + words(r).text);
       now = r; $('m3_save').disabled = gb.disabled = false;
       (function tick() {
         if (my !== ticket) return; raf = requestAnimationFrame(tick); if (busy) return;   // GIF を作っている間は、画面の動きを休む
-        g.save(); g.beginPath(); g.rect(c.x + 8, c.y + 8, c.w - 16, c.h - 16); g.clip(); g.drawImage(base, c.x, c.y, c.w, c.h, c.x, c.y, c.w, c.h); put(g, r, (performance.now() - t0) / 1000 + .001); g.restore();
+g.drawImage(base, c.x, c.y, c.w, c.h, c.x, c.y, c.w, c.h); live(g, r, (performance.now() - t0) / 1000 + .001);
       })();
     });
   }
