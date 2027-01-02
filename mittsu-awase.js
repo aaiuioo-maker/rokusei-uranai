@@ -34,8 +34,6 @@
     1: ['リーダー', '#e0483e', '太陽の旗'], 2: ['サポーター', '#f08fb0', '月の手鏡'], 3: ['ムードメーカー', '#ff9d2e', '虹のたて琴'], 4: ['堅実家', '#4f7f5c', '歯車の金づち'],
     5: ['自由人', '#25a5a0', '旅の地球儀'], 6: ['愛の人', '#ee6f8e', 'バラの花束'], 7: ['探求者', '#3f5fa8', '星の水晶玉'], 8: ['パワーの人', '#b8862b', '宝石の王しゃく'],
     9: ['賢者', '#6a55a8', '知恵のランタン'], 11: ['直感のメッセンジャー', '#5bb4e6', '流れ星のつえ'], 22: ['カリスマ実現者', '#c4622d', '金のお城'], 33: ['無限の愛', '#e9a6d8', '光の聖杯'] };
-  const DECO = { saturn: '土星の輪', venus: '星のかんむり', mars: '炎', uranus: '月の飾り', jupiter: '葉っぱ', mercury: 'しずく' };
-  const MATE = { compass: '羅針盤', indian: '大きな羽根', phoenix: '鳳凰の翼', clock: '時計', chameleon: 'カメレオンの相棒', dolphin: 'イルカの相棒' };
 
   function read(item) {
     const s = (item.starClass || '').replace('color-', ''), gg = gogyoTypeOf(item), key = itemKabNum(item), soul = itemSoul(item), mis = itemMission(item);
@@ -66,26 +64,6 @@
       rows: [...(bm ? [['裏の顔', '#8a4fc0', [starName(r.item.subStar) + '：' + bm[0][1], one(bm[1][1]), one(bm[1][3])]]] : []), ['よいところ', '#1f8a4c', [one(sm[1][1]), flat(gm[0]), one(km[0])]], ['気をつける', '#c0562b', [one(sm[1][3]), flat(gm[2]), one(km[1])]],
         ['向いている', '#2b6cb8', [km[2]]], ['恋愛・お金', '#d6336c', [sm[2][1], sm[2][3]]]] };
   }
-
-  // ---- それぞれのくわしい説明（画像の下のほうに、占いごと・部品ごとに1枚ずつ） ----
-  const DECO_WHY = { saturn: '輪は、自分のきまりを大切に守るしるし', venus: '星は、ぱっと明るく目を引くしるし', mars: '炎は、心の中で燃える個性のしるし', uranus: '月は、人をやさしく照らすしるし', jupiter: '葉っぱは、ゆっくり大きく育つしるし', mercury: 'しずくは、すずしい頭と流れる力のしるし' };
-  const MATE_WHY = { compass: '正しい方向をきちんと守るしるし', indian: '風のように、どこへでも行けるしるし', phoenix: '決めたことを燃やしつづけるしるし', clock: '人と同じ時間を大切にするしるし', chameleon: 'まわりを見て、色を合わせられるしるし', dolphin: '目標へ元気に泳いでいくしるし' };
-  const ITEM_WHY = { 1: '先頭に立って、みんなを引っぱるしるし', 2: '相手の心をやさしく映すしるし', 3: 'まわりを楽しくする音のしるし', 4: 'こつこつ、しっかり作り上げるしるし', 5: '広い世界へ出ていくしるし', 6: '愛情を人にわたすしるし', 7: '奥にある答えをさがすしるし', 8: '力を持って、大きくまとめるしるし', 9: '知恵の明かりで人を照らすしるし', 11: 'ひらめきを受けとって、伝えるしるし', 22: '大きな夢を形にするしるし', 33: '愛をたっぷり注ぐしるし' };
-  function parts(r) {
-    const flat = t => t.replace(/、／|／/g, m => m === '／' ? '' : '、'), P = '#7b2fbf', G = '#1f8a4c', O = '#c0562b', B = '#2b6cb8', D = '#8a6d3b', gm = GOGYO_MEN[r.gg.id], km = KAB_MEN[r.key];
-    const star = s => { const m = STAR_MEN[s]; return [['性格', P, m[0][1] + '、' + m[0][3]], ['よいところ', G, m[1][1]], ['気をつける', O, m[1][3]], ['恋愛', '#d6336c', m[2][1]], ['お金', '#a87400', m[2][3]]]; };
-    const pm = r.plus ? '（＋）' : '（－）', out = [];
-    const num = n => n + '（' + kabInfo(n).name + '）';   // 呼び名は、アプリにもとからあるもの
-    // [見出し, 名前, 色, 絵の見どころ（x, y, 大きさ）, 行]
-    out.push([r.sub ? '六星占術：表の星' : '六星占術', starName(r.item.star) + pm, '#8b6f47', [0, -462, .68], [['絵の部品', D, DECO[r.s] + (r.sub ? '・左の髪・左の目' : '・髪と目の色') + '。' + DECO_WHY[r.s]], ...star(r.s)]]);
-    if (r.sub) out.push(['六星占術：裏の星', starName(r.item.subStar), '#8a4fc0', [100, -396, .9], [['絵の部品', D, '頭の右の飾り・右の髪・右の目。' + DECO_WHY[r.sub]], ['裏の星とは', B, '霊合星人だけが持つ、もうひとつの顔。ふだんは見えにくい面です'], ...star(r.sub)]]);
-    out.push(['五星三心占い', r.gg.name, '#a07d10', [-124, -186, .82], [['絵の部品', D, MATE[r.gg.base] + '。' + MATE_WHY[r.gg.base]], ['金と銀', '#8d7a2a', r.plus ? '服のふちと首かざりが金色。「金」のタイプのしるし' : '服のふちと首かざりが銀色。「銀」のタイプのしるし'], ['特徴', P, flat(gm[0]) + '。' + flat(gm[1])], ['気をつける', O, flat(gm[2])]]]);
-    out.push(['カバラ：鍵の数', num(r.key), KAB_C[r.key][1], [134, -226, .7], [['絵の部品', D, KAB_C[r.key][2] + '・服の色・うしろの紋章・胸の宝石。' + ITEM_WHY[r.key]], ['どんな数？', B, '生年月日から出す、いちばん中心の数'], ['よいところ', G, km[0]], ['気をつける', O, km[1]], ['向いている', '#2b6cb8', km[2]]]]);
-    out.push(['カバラ：魂の数', num(r.soul), (KAB_C[r.soul] || KAB_C[r.key])[1], [-124, -258, 1.15], [['絵の部品', D, '耳かざりの色'], ['どんな数？', B, '生まれた日から出す、素の自分。子どものころに強く出ます'], ['意味', P, SOUL[r.soul] || '']]]);
-    out.push(['カバラ：使命数', num(r.mis), (KAB_C[r.mis] || KAB_C[r.key])[1], [-90, -160, 1.15], [['絵の部品', D, '腕輪の色'], ['どんな数？', B, '生まれた月と日から出す、人生の宿題'], ['意味', P, MISSION[r.mis] || '']]]);
-    return out;
-  }
-  window.mittsuParts = parts;
 
   // ---- 絵の部品 ----
   function pen(g, k = 1) {
@@ -257,10 +235,10 @@
 
   // ---- 1枚の画像 ----
   const W = 1080, CARD = { x: 50, y: 470, w: 980, h: 800 }, FOOT = '※六星占術・五星三心占い・カバラ数秘術の特徴を、このアプリで合わせてまとめたものです。楽しみながら参考にしてください。';
-  const WIDE_W = 2410;   // 横並び：左がいつもの画像、右が「それぞれのくわしい説明」。r.wide が true のとき
   const FONT = '"Noto Sans JP","Hiragino Sans","Yu Gothic",sans-serif', NG = '、。・）」ーゃゅょっ';
+  const num = n => n + '番（' + kabInfo(n).name + '）';   // 呼び名は、アプリにもとからあるもの
   function picture(r) {
-    const w = words(r), cv = document.createElement('canvas'), g = cv.getContext('2d'), p = pen(g), C = SIX[r.s], item = r.item, wide = !!r.wide;
+    const w = words(r), cv = document.createElement('canvas'), g = cv.getContext('2d'), p = pen(g), C = SIX[r.s], item = r.item;
     const font = (s, b = true) => { g.font = (b ? 'bold ' : '') + s + 'px ' + FONT; };
     const wrap = (t, mw) => { const out = []; let l = ''; for (const c of t) { if (l && g.measureText(l + c).width > mw && !NG.includes(c)) { out.push(l); l = c; } else l += c; } if (l) out.push(l); return out; };
     const fit = (t, x, y, s, mw, c) => { do font(s); while (g.measureText(t).width > mw && --s > 16); g.fillStyle = c; g.fillText(t, x, y); };
@@ -268,20 +246,16 @@
     font(31, false); const txt = wrap(w.text, 450);
     const midH = Math.max(430, txt.length * 46 + 70), rowsY = CARD.y + CARD.h + 190 + midH;
     font(31, false); const rows = w.rows.map(([h, c, a]) => [h, c, wrap(a.join("・"), 725)]), rowH = a => a[2].length * 44 + 32;
-    font(21, false); const foot = wrap(FOOT, W - 130), partY = rowsY + rows.reduce((t, a) => t + rowH(a) + 12, 0) + 100;
-    font(30, false); const ps = parts(r).map(([a, b, c0, z, ls]) => { const c = shade(c0, -.22), q = ls.map(([h, k, t]) => [h, k, wrap(t, wide ? 900 : 575)]); return { a, b, c, z, q, h: 100 + q.reduce((t, l) => t + l[2].length * 42 + 16, 0) }; });
-    const sum = () => ps.reduce((t, a) => t + a.h + 20, 0), TOP_R = 130, leftEnd = partY - 92 + foot.length * 30; let pad = 16;
-    if (wide) { const add = Math.max(0, Math.min(30, Math.floor((leftEnd - TOP_R - sum()) / ps.reduce((t, a) => t + a.q.length, 0)))); pad += add; ps.forEach(a => { a.h += add * a.q.length; }); }   // 左の高さに合わせて、行の間を広げる
-    const H = wide ? Math.max(leftEnd, TOP_R + sum() - 20) + 66 : partY + sum() + foot.length * 30 + 66, CW = wide ? WIDE_W : W, X = wide ? 1010 : 0, RE = wide ? 2360 : 1030;
-    cv.width = CW; cv.height = H;
-    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#f6f1ff'); bg.addColorStop(1, '#eaf3ff'); g.fillStyle = bg; g.fillRect(0, 0, CW, H);
-    p.box(20, 20, CW - 40, H - 40, 36, '#fff', 0);
+    font(21, false); const foot = wrap(FOOT, W - 130), footY = rowsY + rows.reduce((t, a) => t + rowH(a) + 12, 0) + 8, H = footY + foot.length * 30 + 66;
+    cv.width = W; cv.height = H;
+    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#f6f1ff'); bg.addColorStop(1, '#eaf3ff'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    p.box(20, 20, W - 40, H - 40, 36, '#fff', 0);
     g.textAlign = 'center';
     fit('🧩 3つ合わせたキャラクター', W / 2, 92, 42, 900, '#7b2fbf');
     fit(item.name || '占い', W / 2, 156, 48, 900, '#111');
     fit(`${item.date}${item.zodiac ? ' (' + item.zodiac + ')' : ''}${item.bloodType ? ' ・ ' + item.bloodType : ''}`, W / 2, 202, 29, 900, '#555');
     // もとの3つ
-    [[210, starName(item.star) + (r.sub ? '／' + starName(item.subStar) : '') + (r.plus ? '（＋）' : '（－）'), '#8b6f47'], [540, r.gg.name, '#a07d10'], [870, '鍵の数 ' + r.key, '#7b2fbf']].forEach(([x, t, c], i) => {
+    [[210, starName(item.star) + (r.sub ? '／' + starName(item.subStar) : '') + (r.plus ? '（＋）' : '（－）'), '#8b6f47'], [540, r.gg.name, '#a07d10'], [870, '鍵の数 ' + num(r.key), '#7b2fbf']].forEach(([x, t, c], i) => {
       if (i === 0) {
         const ims = _chibiKeys(item).map(q => _chibiCache[q]), two = r.sub && ims[1];
         if (!two) { if (ims[0]) g.drawImage(ims[0], x - 78, 222, 156, 156 * 138 / 120); }
@@ -298,15 +272,23 @@
     g.save(); g.globalAlpha = .55; for (let i = 0; i < 16; i++) { const x = CARD.x + 60 + (i * 367) % (CARD.w - 120), y = CARD.y + 60 + (i * 211) % 560; if (Math.abs(x - W / 2) > 270) p.star(x, y, 9 + i % 4 * 5, '#fff', 0, 4, .35); } g.restore();
     p.oval(W / 2, CARD.y + 690, 300, 42, 'rgba(255,255,255,.55)', 0);
     g.textAlign = 'center'; fit(r.name, W / 2, CARD.y + CARD.h - 28, 50, 900, '#3a2b45');
-    // どの部品が、どの占いから来たか
-    [[CARD.x + 24, CARD.y + 36, 'left', '六星占術', DECO[r.s] + 'と' + (r.sub ? '左の髪' : '髪の色'), '#8b6f47'], [CARD.x + 24, CARD.y + 560, 'left', '五星三心', MATE[r.gg.base], '#a07d10'], [CARD.x + CARD.w - 24, CARD.y + 560, 'right', 'カバラ', KAB_C[r.key][2] + 'と服の色', '#7b2fbf']].forEach(([x, y, al, a, b, c]) => {
-      g.textAlign = al; fit(a, x, y + 20, 23, 250, c); fit(b, x, y + 52, 26, 225, '#4b3a3f');
-    });
-    g.textAlign = 'right'; fit('胸の宝石＝鍵の数 ' + r.key, CARD.x + CARD.w - 24, CARD.y + 644, 22, 250, '#6b5a70'); fit('耳かざり＝魂の数 ' + r.soul, CARD.x + CARD.w - 24, CARD.y + 674, 22, 250, '#6b5a70'); fit('腕輪＝使命数 ' + r.mis, CARD.x + CARD.w - 24, CARD.y + 704, 22, 250, '#6b5a70');
-    if (r.sub) { g.textAlign = 'right'; fit('霊合星人', CARD.x + CARD.w - 24, CARD.y + 56, 23, 250, '#af52de'); fit('右がわが裏の星', CARD.x + CARD.w - 24, CARD.y + 88, 26, 250, '#4b3a3f');
+    // 3つの占いの名前（絵の左右の札）。[見出し, 名前] を上から並べる
+    const PW = 236, LX = CARD.x + 20, RX = CARD.x + CARD.w - 20 - PW;
+    const plate = (x, y, title, c, ls) => {
+      const h = 46 + ls.reduce((t, l) => t + (l[0] ? 67 : 48), 0); p.box(x, y, PW, h, 18, 'rgba(255,255,255,.9)', 4, c);
+      p.box(x, y, PW, 40, 18, c, 0); g.textAlign = 'center'; fit(title, x + PW / 2, y + 29, 25, PW - 20, '#fff');
+      let yy = y + 42; ls.forEach(([a, b]) => { if (a) { fit(a, x + PW / 2, yy + 25, 22, PW - 20, c); yy += 25; } fit(b, x + PW / 2, yy + 36 - (a ? 2 : 0), a ? 31 : 33, PW - 18, '#2d2a26'); yy += a ? 42 : 48; });
+    };
+    const pm = r.plus ? '（＋）' : '（－）';
+    plate(LX, CARD.y + 24, r.sub ? '六星占術・表の顔' : '六星占術', shade(C.hair, -.3), [['', starName(item.star) + pm]]);
+    plate(LX, CARD.y + 590, '五星三心占い', r.plus ? '#a07d10' : '#6f7d95', [['', r.gg.name]]);
+    plate(RX, CARD.y + 476, 'カバラ数秘術', '#7b2fbf', [['鍵の数 ' + r.key + '番', kabInfo(r.key).name], ['魂の数 ' + r.soul + '番', kabInfo(r.soul).name], ['使命数 ' + r.mis + '番', kabInfo(r.mis).name]]);
+    if (r.sub) {
       // 裏の顔：裏の星だけになった姿を、丸の中に
-      const S = SIX[r.sub], ux = CARD.x + CARD.w - 112, uy = CARD.y + 196; g.save(); g.beginPath(); g.arc(ux, uy, 84, 0, T); g.clip(); g.fillStyle = S.bg[1]; g.fillRect(ux - 90, uy - 90, 180, 180); g.translate(ux, uy + 168); g.scale(.46, .46); chara(g, { ...r, s: r.sub, sub: '', bust: true }, 0); g.restore();
-      p.oval(ux, uy, 84, 84, null, 7, S.hair); p.box(ux - 62, uy + 66, 124, 38, 18, S.hair, 0); g.textAlign = 'center'; fit('裏の顔', ux, uy + 94, 26, 110, '#fff'); }
+      const S = SIX[r.sub], ux = RX + PW / 2, uy = CARD.y + 218; plate(RX, CARD.y + 24, '霊合星人・裏の顔', shade(S.hair, -.3), [['', starName(item.subStar) + pm]]);
+      g.save(); g.beginPath(); g.arc(ux, uy, 84, 0, T); g.clip(); g.fillStyle = S.bg[1]; g.fillRect(ux - 90, uy - 90, 180, 180); g.translate(ux, uy + 168); g.scale(.46, .46); chara(g, { ...r, s: r.sub, sub: '', bust: true }, 0); g.restore();
+      p.oval(ux, uy, 84, 84, null, 7, S.hair);
+    }
     // ひとこと
     const hy = CARD.y + CARD.h + 78; g.textAlign = 'center'; fit(w.head[0], W / 2, hy, 38, 940, '#7b2fbf'); fit(w.head[1], W / 2, hy + 62, 54, 940, '#222');
     // 6つの力のグラフ
@@ -318,16 +300,7 @@
     g.textAlign = 'left'; font(31, false); g.fillStyle = '#333'; const ty = RAD.y - txt.length * 23 + 34; txt.forEach((t, i) => g.fillText(t, 572, ty + i * 46));
     // まとめの表
     let y = rowsY; rows.forEach(a => { const h = rowH(a); p.box(50, y, 980, h, 18, '#faf7f2', 0); p.box(50, y, 210, h, 18, a[1], 0); g.textAlign = 'center'; fit(a[0], 155, y + h / 2 + 11, 31, 190, '#fff'); g.textAlign = 'left'; font(31, false); g.fillStyle = '#2d2a26'; a[2].forEach((t, i) => g.fillText(t, 286, y + 49 + i * 44)); y += h + 12; });
-    // それぞれのくわしい説明
-    const footY = y; g.textAlign = 'center'; fit('🔎 それぞれのくわしい説明', (X + 50 + RE) / 2, wide ? 92 : y + 62, 42, 900, '#7b2fbf'); y = wide ? TOP_R : partY;
-    ps.forEach(a => {
-      p.box(X + 50, y, RE - X - 50, a.h, 24, '#fffdf9', 5, a.c); p.shape(() => { g.moveTo(X + 74, y); g.arcTo(RE, y, RE, y + 80, 24); g.lineTo(RE, y + 72); g.lineTo(X + 50, y + 72); g.arcTo(X + 50, y, X + 90, y, 24); g.closePath(); }, a.c, 0);
-      g.textAlign = 'left'; fit(a.a, X + 78, y + 49, 32, 380, '#fff'); g.textAlign = 'right'; fit(a.b, RE - 28, y + 50, 36, 500, '#fff');
-      const cx = X + 146, cy = y + 72 + Math.min(118, (a.h - 72) / 2); g.save(); g.beginPath(); g.arc(cx, cy, 76, 0, T); g.clip(); g.fillStyle = C.bg[1]; g.fillRect(cx - 80, cy - 80, 160, 160); g.translate(cx, cy); g.scale(a.z[2], a.z[2]); g.translate(-a.z[0], -a.z[1]); chara(g, r, 0); g.restore(); p.oval(cx, cy, 76, 76, null, 5, a.c);
-      let yy = y + 90; a.q.forEach(([h, k, t]) => { const hh = t.length * 42; p.box(X + 244, yy + 3, 160, 38, 12, k, 0); g.textAlign = 'center'; fit(h, X + 324, yy + 31, 25, 148, '#fff'); g.textAlign = 'left'; font(30, false); g.fillStyle = '#2d2a26'; t.forEach((l, i) => g.fillText(l, X + 422, yy + 33 + i * 42)); yy += hh + pad; });
-      y += a.h + 20;
-    });
-    font(21, false); g.fillStyle = '#777'; g.textAlign = 'left'; foot.forEach((t, i) => g.fillText(t, 60, (wide ? footY : y) + 28 + i * 30));
+    font(21, false); g.fillStyle = '#777'; g.textAlign = 'left'; foot.forEach((t, i) => g.fillText(t, 60, footY + 28 + i * 30));
     return cv;
   }
   const put = (g, r, t) => { g.save(); g.translate(W / 2, CARD.y + 690); g.scale(1.14, 1.14); chara(g, r, t); g.restore(); };
@@ -338,7 +311,7 @@
   //   1コマ目だけ全体を書き、2コマ目からはキャラクターの場所だけを書く（長い画像でも早くて軽い）
   const GIF_SEC = 6, GIF_STEP = 5, GIF_N = GIF_SEC * 100 / GIF_STEP;   // 0.05秒ごと × 120コマ ＝ 6秒
   async function gif(r, stop, prog) {
-    const base = picture(r), GIF_W = r.wide ? 1440 : 720, k = GIF_W / base.width, H = Math.round(base.height * k), q = { ...r, loop: GIF_SEC }, mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; return [c, g]; };
+    const base = picture(r), GIF_W = 720, k = GIF_W / base.width, H = Math.round(base.height * k), q = { ...r, loop: GIF_SEC }, mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; return [c, g]; };
     const B = { x: Math.floor(CARD.x * k), y: Math.floor(CARD.y * k) }; B.w = Math.ceil((CARD.x + CARD.w) * k) - B.x; B.h = Math.ceil((CARD.y + CARD.h) * k) - B.y;
     const [all, ag] = mk(GIF_W, H), [, g] = mk(B.w, B.h), rest = () => new Promise(ok => setTimeout(ok, 0)); ag.drawImage(base, 0, 0, GIF_W, H);
     const shot = f => {
@@ -373,20 +346,16 @@
   const snd = k => { if (typeof playSound === 'function') { try { playSound(k); } catch (e) {} } };
   const view = $('m3_view'), box = $('m3Modal').querySelector('.modal-content');
   let now = null, idx = -1, list = [], raf = 0, ticket = 0, busy = false, made = null;
-  const gb = $('m3_gif'), GIF_TXT = () => '🎞️ 動く絵をGIFで保存' + tail(), gifReset = () => { busy = false; made = null; gb.textContent = GIF_TXT(); };
-  // 形：縦長 / 横並び（えらんだ形を覚えておく）
-  let wide = localStorage.getItem('mittsuWide') === '1';
-  const PNG_TXT = '📥 この画像を保存', tail = () => wide ? '（横並び）' : '（縦長）', shape = () => { $('m3_save').textContent = PNG_TXT + tail(); [['m3_tall', !wide], ['m3_wide', wide]].forEach(([id, on]) => { const b = $(id); b.setAttribute('aria-pressed', on); b.style.background = on ? '#7b2fbf' : '#f1e6fb'; b.style.color = on ? '#fff' : '#7b2fbf'; }); };
-  [['m3_tall', false], ['m3_wide', true]].forEach(([id, w]) => $(id).addEventListener('click', () => { if (w === wide) return; wide = w; localStorage.setItem('mittsuWide', w ? '1' : '0'); snd('click'); show(idx); }));
+  const gb = $('m3_gif'), GIF_TXT = () => '🎞️ 動く絵をGIFで保存', gifReset = () => { busy = false; made = null; gb.textContent = GIF_TXT(); };
   const near = s => { const j = list.indexOf(idx) + s; return list.includes(idx) && j >= 0 && j < list.length ? list[j] : null; };
   function show(i) {
     const item = hist()[i], my = ++ticket; if (!item) return;
-    idx = i; now = null; cancelAnimationFrame(raf); gifReset(); shape(); $('m3_save').disabled = gb.disabled = true;
+    idx = i; now = null; cancelAnimationFrame(raf); gifReset(); $('m3_save').disabled = gb.disabled = true;
     const k = list.indexOf(i); $('m3_pos').textContent = k >= 0 ? (k + 1) + ' / ' + list.length + '人' : '';
     $('m3_prev').disabled = near(-1) === null; $('m3_next').disabled = near(1) === null;
     preloadChibis(_chibiKeys(item), () => {
       if (my !== ticket) return;
-      const r = read(item); if (r) r.wide = wide; view.style.display = r ? 'block' : 'none'; $('m3_none').style.display = r ? 'none' : 'block'; if (!r) return;
+      const r = read(item); view.style.display = r ? 'block' : 'none'; $('m3_none').style.display = r ? 'none' : 'block'; if (!r) return;
       const base = picture(r), g = view.getContext('2d'), t0 = performance.now(), c = CARD; view.width = base.width; view.height = base.height; g.drawImage(base, 0, 0);
       view.setAttribute('aria-label', r.name + '。' + words(r).head.join('') + '。' + words(r).text);
       now = r; $('m3_save').disabled = gb.disabled = false;
@@ -405,7 +374,7 @@
   box.addEventListener('touchstart', e => { x0 = e.touches.length === 1 ? e.touches[0].clientX : null; y0 = e.touches[0].clientY; }, { passive: true });
   box.addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null; if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1); });
   $('m3_save').addEventListener('click', async () => {
-    if (!now) return; const r = now, name = ((r.item.name || '占い') + '_3つ合わせ' + (r.wide ? '_横並び' : '')).replace(/[\/:*?"<>|\s]/g, '') + '.png';
+    if (!now) return; const r = now, name = ((r.item.name || '占い') + '_3つ合わせ').replace(/[\/:*?"<>|\s]/g, '') + '.png';
     const blob = await new Promise(ok => window.mittsuPicture(r).toBlob(ok, 'image/png'));
     if (!blob) { alert('画像を作れませんでした。もう一度ためしてください。'); return; }
     await give(new File([blob], name, { type: 'image/png' }));
@@ -418,7 +387,7 @@
     const a = document.createElement('a'), url = URL.createObjectURL(file); a.href = url; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); showSaved(); setTimeout(() => URL.revokeObjectURL(url), 60000); return true;
   }
   gb.addEventListener('click', async () => {
-    if (!now || busy) return; const r = now, my = ticket, name = ((r.item.name || '占い') + '_3つ合わせ_動く' + (r.wide ? '_横並び' : '')).replace(/[\/:*?"<>|\s]/g, '') + '.gif';
+    if (!now || busy) return; const r = now, my = ticket, name = ((r.item.name || '占い') + '_3つ合わせ_動く').replace(/[\/:*?"<>|\s]/g, '') + '.gif';
     if (!made) {
       busy = true; gb.disabled = true; gb.textContent = '🎞️ GIFを作っています… 0%'; let blob = null;
       try { blob = await gif(r, () => my !== ticket, v => { if (my === ticket) gb.textContent = '🎞️ GIFを作っています… ' + Math.floor(v * 100) + '%'; }); } catch (e) { console.error(e); }
